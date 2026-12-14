@@ -1,0 +1,97 @@
+import { BrowserProvider, JsonRpcProvider, Contract, keccak256, toUtf8Bytes, hexlify, randomBytes } from "ethers";
+import deployment from "./deployment.json";
+
+export const ABI = [
+  "function issue(bytes32 hash, string cid)",
+  "function revoke(bytes32 hash)",
+  "function verify(bytes32 hash) view returns (bool exists, bool revoked, address issuer, uint64 issuedAt, string cid)",
+  "function hasRole(bytes32 role, address account) view returns (bool)",
+  "function ISSUER_ROLE() view returns (bytes32)",
+  "error AlreadyIssued()",
+  "error NotFound()",
+  "error AlreadyRevoked()",
+  "error NotAllowed()",
+  "error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)",
+];
+const RPC = import.meta.env.VITE_SEPOLIA_RPC || "https://rpc.sepolia.org";
+export const SEPOLIA_ID = 11155111n;
+
+export const readContract = () => new Contract(deployment.address, ABI, new JsonRpcProvider(RPC));
+
+export async function writeContract() {
+  if (!window.ethereum) throw new Error("MetaMask est introuvable. Installez l'extension.");
+  const provider = new BrowserProvider(window.ethereum);
+  await provider.send("eth_requestAccounts", []);
+  const { chainId } = await provider.getNetwork();
+  if (chainId !== SEPOLIA_ID) {
+    await provider.send("wallet_switchEthereumChain", [{ chainId: "0xaa36a7" }]);
+  }
+  const signer = await new BrowserProvider(window.ethereum).getSigner();
+  return new Contract(deployment.address, ABI, signer);
+}
+
+// Hash = keccak256(donnees canoniques + sel). Le sel reste dans le QR/lien, jamais on-chain.
+export const newSalt = () => hexlify(randomBytes(16));
+export const canonical = (d) => [d.name, d.program, d.degree, d.date].map((s) => s.trim()).join("|");
+export const computeHash = (d, salt) => keccak256(toUtf8Bytes(canonical(d) + "|" + salt));
+
+// Chiffrement AES-GCM du document avant envoi sur IPFS (la cle va dans le QR)
+export async function encryptFile(file) {
+  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, await file.arrayBuffer());
+  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key));
+  const blob = new Blob([iv, new Uint8Array(data)]);
+  return { blob, keyHex: hexlify(raw) };
+}
+
+// Upload IPFS via Pinata (JWT en variable d'environnement, PoC)
+export async function uploadIPFS(blob) {
+  const jwt = import.meta.env.VITE_PINATA_JWT;
+  if (!jwt) return "";
+  const fd = new FormData();
+  fd.append("file", blob, "diploma.enc");
+  const r = await fetch("https://api.pinata.cloud/pinning/pinFileToIPFS", {
+    method: "POST", headers: { Authorization: `Bearer ${jwt}` }, body: fd,
+  });
+  if (!r.ok) throw new Error("Echec de l'envoi sur IPFS");
+  return (await r.json()).IpfsHash;
+}
+
+// ---- Lien QR chiffre (AES-GCM) ----
+const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+async function linkKey() {
+  const secret = import.meta.env.VITE_LINK_SECRET || "pds031-attestia";
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  return crypto.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+
+export async function sealLink(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await linkKey(), new TextEncoder().encode(JSON.stringify(obj)))
+  );
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv); out.set(ct, 12);
+  return b64u(out);
+}
+
+export async function openLink(token) {
+  const raw = unb64u(token);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, await linkKey(), raw.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+export function readableError(err) {
+  if (err?.code === "ACTION_REJECTED") return "Transaction annulee dans MetaMask.";
+  const map = {
+    AlreadyIssued: "Cette attestation est deja enregistree.",
+    NotFound: "Empreinte inconnue : aucune attestation ne correspond.",
+    AlreadyRevoked: "Cette attestation est deja revoquee.",
+    NotAllowed: "Ce compte ne peut pas revoquer cette attestation (emetteur d'origine ou admin requis).",
+    AccessControlUnauthorizedAccount: "Ce compte n'a pas le role emetteur.",
+  };
+  return map[err?.revert?.name] || err?.shortMessage || err?.message || "Erreur inconnue.";
+}

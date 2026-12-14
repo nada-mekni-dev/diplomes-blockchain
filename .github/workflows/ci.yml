@@ -1,0 +1,60 @@
+name: CI-CD
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  contracts:   # CI + CT (tests continus)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run compile
+      - run: npm test
+      - run: npm run coverage
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage }
+
+  frontend:
+    runs-on: ubuntu-latest
+    needs: contracts
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SEPOLIA_RPC: ${{ secrets.VITE_SEPOLIA_RPC }}
+          VITE_LINK_SECRET: ${{ secrets.VITE_LINK_SECRET }}
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: frontend/dist }
+
+  deploy-contract:   # CD manuel vers Sepolia
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    needs: contracts
+    environment: sepolia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run deploy:sepolia
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+          DEPLOYER_PRIVATE_KEY: ${{ secrets.DEPLOYER_PRIVATE_KEY }}
+
+  deploy-frontend:   # CD GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: frontend
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/deploy-pages@v4

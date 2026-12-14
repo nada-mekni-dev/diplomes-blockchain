@@ -1,0 +1,30 @@
+:root{--ink:#14213d;--paper:#f6f8fb;--card:#fff;--line:#d9e0ea;--accent:#0b6e6e;--ok:#157347;--bad:#b42318;--warn:#b54708;--muted:#5b6678}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+h1,h2,.brand{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em}
+h1{font-size:2rem;margin:0 0 .5rem}h2{font-size:1.4rem;margin:0 0 .75rem}
+.top{display:flex;justify-content:space-between;align-items:center;padding:1rem clamp(1rem,5vw,3rem);background:var(--ink)}
+.top a{color:#fff;text-decoration:none;margin-left:1.25rem;opacity:.8}
+.top a.active,.top a:hover{opacity:1;text-decoration:underline;text-underline-offset:6px}
+.top .brand{color:#fff}
+main{max-width:1000px;margin:2rem auto;padding:0 1rem;min-height:70vh}
+.grid{display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.75rem}
+.narrow{max-width:620px;margin:0 auto}
+.lead{color:var(--muted);max-width:60ch}
+label{display:block;font-weight:500;margin:.9rem 0}
+input{display:block;width:100%;margin-top:.3rem;padding:.65rem .75rem;border:1px solid var(--line);border-radius:6px;font:inherit}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{margin-top:1rem;padding:.7rem 1.2rem;border:0;border-radius:6px;background:var(--accent);color:#fff;font:600 1rem Inter;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}.danger{background:var(--bad)}
+.msg{margin-top:1rem;font-weight:500}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}.msg.busy{color:var(--muted)}
+.qr{display:flex;justify-content:center;padding:1rem}
+.mono{font-family:ui-monospace,monospace;font-size:.8rem;word-break:break-all;color:var(--muted)}
+.verdict{border-left:8px solid var(--line)}
+.verdict.valid{border-left-color:var(--ok)}.verdict.valid h1{color:var(--ok)}
+.verdict.invalid{border-left-color:var(--bad)}.verdict.invalid h1{color:var(--bad)}
+.verdict.revoked{border-left-color:var(--warn)}.verdict.revoked h1{color:var(--warn)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:.4rem 1.25rem;margin:1.25rem 0 0}
+dt{color:var(--muted)}dd{margin:0;font-weight:500}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:2rem 1rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
