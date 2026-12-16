@@ -113,7 +113,7 @@ export default function Issue() {
   };
 
   const reset = () => {
-    setF(empty); setFile(null); setResult(null); setState({ s: "idle" });
+    setF(empty); setFile(null); setResult(null); setState({ s: "idle" }); setConfirm(""); setSuggest("");
   };
 
   return (
