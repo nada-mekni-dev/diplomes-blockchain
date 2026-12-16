@@ -2,7 +2,9 @@ import { BrowserProvider, JsonRpcProvider, Contract, keccak256, toUtf8Bytes, hex
 import deployment from "./deployment.json";
 
 export const ABI = [
-  "function issue(bytes32 hash, string cid)",
+  "function issue(bytes32 hash, bytes32 refKey, string cid)",
+  "function refStatus(bytes32 refKey) view returns (bool used, bool revoked)",
+  "error ReferenceAlreadyUsed()",
   "function revoke(bytes32 hash)",
   "function verify(bytes32 hash) view returns (bool exists, bool revoked, address issuer, uint64 issuedAt, string cid)",
   "function hasRole(bytes32 role, address account) view returns (bool)",
@@ -98,6 +100,11 @@ export function readableError(err) {
     AlreadyRevoked: "Cette attestation est deja revoquee.",
     NotAllowed: "Ce compte ne peut pas revoquer cette attestation (emetteur d'origine ou admin requis).",
     AccessControlUnauthorizedAccount: "Ce compte n'a pas le role emetteur.",
+    ReferenceAlreadyUsed: "Une attestation existe deja pour cette reference d'inscription (generee ou revoquee).",
   };
   return map[err?.revert?.name] || err?.shortMessage || err?.message || "Erreur inconnue.";
 }
+
+// Cle de reference : empreinte de la reference d'inscription (jamais la reference en clair)
+export const refKeyOf = (ref) =>
+  keccak256(toUtf8Bytes(ref.trim().toLowerCase() + "|" + (import.meta.env.VITE_REF_PEPPER || "pds031-ref")));

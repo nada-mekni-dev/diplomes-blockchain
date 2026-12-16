@@ -8,6 +8,9 @@ import "@openzeppelin/contracts/access/AccessControl.sol";
 contract DiplomaRegistry is AccessControl {
     bytes32 public constant ISSUER_ROLE = keccak256("ISSUER_ROLE");
 
+    mapping(bytes32 => bytes32) private refToHash; // refKey -> hash de l'attestation
+    error ReferenceAlreadyUsed();
+
     struct Diploma {
         address issuer;
         uint64 issuedAt;
@@ -30,10 +33,19 @@ contract DiplomaRegistry is AccessControl {
         _grantRole(ISSUER_ROLE, admin);
     }
 
-    function issue(bytes32 hash, string calldata cid) external onlyRole(ISSUER_ROLE) {
+    function issue(bytes32 hash, bytes32 refKey, string calldata cid) external onlyRole(ISSUER_ROLE) {
         if (diplomas[hash].issuedAt != 0) revert AlreadyIssued();
+        if (refToHash[refKey] != bytes32(0)) revert ReferenceAlreadyUsed(); // bloque aussi si revoquee
         diplomas[hash] = Diploma(msg.sender, uint64(block.timestamp), false, cid);
+        refToHash[refKey] = hash;
         emit DiplomaIssued(hash, msg.sender, cid);
+    }
+
+    /// @notice Etat d'une reference (lecture publique, sans donnee personnelle)
+    function refStatus(bytes32 refKey) external view returns (bool used, bool revoked) {
+        bytes32 h = refToHash[refKey];
+        if (h == bytes32(0)) return (false, false);
+        return (true, diplomas[h].revoked);
     }
 
     /// @notice Revocation par l'emetteur d'origine ou par un admin

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import {
-  writeContract, newSalt, computeHash, encryptFile, uploadIPFS, sealLink, readableError,
+  writeContract, readContract, newSalt, computeHash, encryptFile, uploadIPFS, sealLink, readableError, refKeyOf,
 } from "../lib/contract.js";
 
 const empty = { name: "", email: "", ref: "", program: "", title: "", degreeType: "Licence", otherDegree: "", date: "" };
@@ -12,11 +12,26 @@ export default function Issue() {
   const [state, setState] = useState({ s: "idle" });
   const [result, setResult] = useState(null);
   const [revokeHash, setRevokeHash] = useState("");
+  const [refMsg, setRefMsg] = useState("");
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  async function checkRef(ref) {
+    if (!ref.trim()) { setRefMsg(""); return false; }
+    try {
+      const r = await readContract().refStatus(refKeyOf(ref));
+      const msg = !r.used ? ""
+        : r.revoked
+          ? "Une attestation liee a cette reference a ete revoquee : nouvelle emission bloquee."
+          : "Un QR code a deja ete genere pour cette reference : nouvelle emission bloquee.";
+      setRefMsg(msg);
+      return !!msg;
+    } catch { setRefMsg(""); return false; }
+  }
 
   async function submit(e) {
     e.preventDefault();
     try {
+      if (await checkRef(f.ref)) return;
       const degree = f.degreeType === "Autre" ? f.otherDegree.trim() : f.degreeType;
       const data = {
         name: f.name, email: f.email, ref: f.ref, program: f.program,
@@ -34,7 +49,7 @@ export default function Issue() {
         cid = await uploadIPFS(enc.blob);
       }
       setState({ s: "busy", m: "Confirmez la transaction dans MetaMask..." });
-      const tx = await c.issue(hash, cid);
+      const tx = await c.issue(hash, refKeyOf(f.ref), cid);
       await tx.wait();
       const token = await sealLink({
         n: data.name, e: data.email, r: data.ref, p: data.program,
@@ -84,7 +99,11 @@ export default function Issue() {
           <label>Email de l'etudiant
             <input required type="email" value={f.email} onChange={set("email")} /></label>
           <label>Reference d'inscription
-            <input required value={f.ref} onChange={set("ref")} /></label>
+            <input required value={f.ref}
+              onChange={(e) => { set("ref")(e); setRefMsg(""); }}
+              onBlur={(e) => checkRef(e.target.value)} />
+            {refMsg && <span className="msg err" role="alert">{refMsg}</span>}
+          </label>
           <label>Filiere
             <input required value={f.program} onChange={set("program")} /></label>
           <label>Type de diplome
@@ -103,7 +122,7 @@ export default function Issue() {
             <input required type="date" value={f.date} onChange={set("date")} /></label>
           <label>Document PDF (facultatif, chiffre avant envoi)
             <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files[0])} /></label>
-          <button disabled={state.s === "busy"}>Emettre l'attestation</button>
+          <button disabled={state.s === "busy" || !!refMsg}>Emettre l'attestation</button>
         </form>
         {state.m && <p className={`msg ${state.s}`}>{state.m}</p>}
       </section>

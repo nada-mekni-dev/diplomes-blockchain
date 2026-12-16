@@ -47,6 +47,7 @@ jobs:
         env:
           VITE_SEPOLIA_RPC: ${{ secrets.VITE_SEPOLIA_RPC }}
           VITE_LINK_SECRET: ${{ secrets.VITE_LINK_SECRET }}
+          VITE_REF_PEPPER: ${{ secrets.VITE_REF_PEPPER }}
 
   deploy-frontend:   # CD GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
