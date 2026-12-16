@@ -30,3 +30,4 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:2rem 1rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 select{display:block;width:100%;margin-top:.3rem;padding:.65rem .75rem;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
 select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.link{background:none;color:var(--accent);padding:0;margin:0;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}

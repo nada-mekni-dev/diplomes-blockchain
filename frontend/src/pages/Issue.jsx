@@ -3,6 +3,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import {
   writeContract, readContract, newSalt, computeHash, encryptFile, uploadIPFS, sealLink, readableError, refKeyOf,
 } from "../lib/contract.js";
+import { isEmail, sendQrMail, suggestDomain } from "../lib/mail.js";
 
 const empty = { name: "", email: "", ref: "", program: "", title: "", degreeType: "Licence", otherDegree: "", date: "" };
 
@@ -13,6 +14,10 @@ export default function Issue() {
   const [result, setResult] = useState(null);
   const [revokeHash, setRevokeHash] = useState("");
   const [refMsg, setRefMsg] = useState("");
+  const [mail, setMail] = useState(null);
+  const [emailErr, setEmailErr] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [suggest, setSuggest] = useState("");
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   async function checkRef(ref) {
@@ -28,8 +33,33 @@ export default function Issue() {
     } catch { setRefMsg(""); return false; }
   }
 
+  async function deliver(url, to, name) {
+    setMail({ s: "busy", m: "Envoi de l'e-mail..." });
+    try {
+      await sendQrMail({ to, name, link: url });
+      setMail({
+        s: "ok",
+        m: `E-mail transmis a ${to}. Si l'adresse n'existe pas, un message d'echec arrivera dans la boite d'envoi. Verifiez aussi le dossier spam.`,
+      });
+    } catch {
+      setMail({
+        s: "err",
+        m: "L'e-mail n'a pas pu etre envoye (adresse incorrecte ou service indisponible). L'attestation est bien emise : telechargez le QR code ou reessayez.",
+      });
+    }
+  }
+
   async function submit(e) {
     e.preventDefault();
+    if (!isEmail(f.email)) {
+      setEmailErr("Adresse e-mail invalide (exemple : nom@domaine.com).");
+      return;
+    }
+
+    if (f.email.trim().toLowerCase() !== confirm.trim().toLowerCase()) {
+      setEmailErr("Les deux adresses e-mail ne correspondent pas.");
+      return;
+    }
     try {
       if (await checkRef(f.ref)) return;
       const degree = f.degreeType === "Autre" ? f.otherDegree.trim() : f.degreeType;
@@ -58,6 +88,7 @@ export default function Issue() {
       const url = `${location.origin}${location.pathname}#/verifier?c=${token}`;
       setResult({ url, hash, tx: tx.hash });
       setState({ s: "ok" });
+      deliver(url, data.email, data.name);
     } catch (err) {
       setState({ s: "err", m: readableError(err) });
     }
@@ -97,7 +128,27 @@ export default function Issue() {
           <label>Nom complet
             <input required value={f.name} onChange={set("name")} /></label>
           <label>Email de l'etudiant
-            <input required type="email" value={f.email} onChange={set("email")} /></label>
+            <input required type="email" value={f.email}
+              onChange={(e) => { set("email")(e); setEmailErr(""); setSuggest(""); }}
+              onBlur={(e) => {
+                setEmailErr(isEmail(e.target.value) ? "" : "Adresse e-mail invalide (exemple : nom@domaine.com).");
+                setSuggest(suggestDomain(e.target.value) || "");
+              }} />
+          </label>
+          {suggest && (
+            <p className="msg busy">
+              Vouliez-vous dire{" "}
+              <button type="button" className="link" onClick={() => { setF({ ...f, email: suggest }); setSuggest(""); }}>
+                {suggest}
+              </button> ?
+            </p>
+          )}
+          <label>Confirmez l'e-mail
+            <input required type="email" value={confirm}
+              onChange={(e) => { setConfirm(e.target.value); setEmailErr(""); }}
+              onPaste={(e) => e.preventDefault()} />
+            {emailErr && <span className="msg err" role="alert">{emailErr}</span>}
+          </label>
           <label>Reference d'inscription
             <input required value={f.ref}
               onChange={(e) => { set("ref")(e); setRefMsg(""); }}
@@ -122,7 +173,7 @@ export default function Issue() {
             <input required type="date" value={f.date} onChange={set("date")} /></label>
           <label>Document PDF (facultatif, chiffre avant envoi)
             <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files[0])} /></label>
-          <button disabled={state.s === "busy" || !!refMsg}>Emettre l'attestation</button>
+          <button disabled={state.s === "busy" || !!refMsg || !!emailErr}>Emettre l'attestation</button>
         </form>
         {state.m && <p className={`msg ${state.s}`}>{state.m}</p>}
       </section>
@@ -134,6 +185,10 @@ export default function Issue() {
             <div className="qr"><QRCodeCanvas id="qr" value={result.url} size={220} includeMargin /></div>
             <button onClick={download}>Telecharger le QR code</button>
             <button onClick={reset}>Nouvelle attestation</button>
+            {mail && <p className={`msg ${mail.s}`} role="alert">{mail.m}</p>}
+            {mail?.s === "err" && (
+              <button onClick={() => deliver(result.url, f.email, f.name)}>Reessayer l'envoi</button>
+            )}
             <p className="mono">Empreinte : {result.hash}</p>
             <a href={`https://sepolia.etherscan.io/tx/${result.tx}`} target="_blank" rel="noreferrer">
               Voir la transaction
