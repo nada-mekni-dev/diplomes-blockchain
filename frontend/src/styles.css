@@ -28,3 +28,5 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:.4rem 1.25rem;margin:1
 dt{color:var(--muted)}dd{margin:0;font-weight:500}
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:2rem 1rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+select{display:block;width:100%;margin-top:.3rem;padding:.65rem .75rem;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}

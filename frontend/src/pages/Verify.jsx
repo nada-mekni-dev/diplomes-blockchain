@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { readContract, computeHash, openLink } from "../lib/contract.js";
 
+const maskEmail = (e) => {
+  const [u, d] = e.split("@");
+  return `${u.slice(0, 2)}***@${d}`;
+};
+
 export default function Verify() {
   const [q] = useSearchParams();
   const token = q.get("c");
@@ -20,7 +25,10 @@ export default function Verify() {
       if (cancelled) return;
       setData(d);
       try {
-        const hash = computeHash({ name: d.n, program: d.p, degree: d.d, date: d.t }, d.s);
+        const hash = computeHash(
+          { name: d.n, email: d.e, ref: d.r, program: d.p, title: d.h, degree: d.d, date: d.t },
+          d.s
+        );
         const r = await readContract().verify(hash);
         if (!cancelled)
           setRes({ exists: r.exists, revoked: r.revoked, issuer: r.issuer, issuedAt: Number(r.issuedAt) });
@@ -49,8 +57,11 @@ export default function Verify() {
       {data && status !== "invalid" || (data && res && !res.exists) ? (
         <dl>
           <dt>Titulaire</dt><dd>{data.n}</dd>
+          {data.e && <><dt>Email</dt><dd>{maskEmail(data.e)}</dd></>}
+          {data.r && <><dt>Inscription</dt><dd>{data.r}</dd></>}
           <dt>Filiere</dt><dd>{data.p}</dd>
-          <dt>Diplome</dt><dd>{data.d}</dd>
+          <dt>Type</dt><dd>{data.d}</dd>
+          {data.h && <><dt>Titre</dt><dd>{data.h}</dd></>}
           <dt>Date</dt><dd>{data.t}</dd>
           {res?.exists && (
             <>

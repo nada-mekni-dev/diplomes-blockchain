@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
-import { writeContract, newSalt, computeHash, encryptFile, uploadIPFS, sealLink, readableError } from "../lib/contract.js";
-const empty = { name: "", program: "", degree: "", date: "" };
+import {
+  writeContract, newSalt, computeHash, encryptFile, uploadIPFS, sealLink, readableError,
+} from "../lib/contract.js";
+
+const empty = { name: "", email: "", ref: "", program: "", title: "", degreeType: "Licence", otherDegree: "", date: "" };
 
 export default function Issue() {
   const [f, setF] = useState(empty);
@@ -14,10 +17,15 @@ export default function Issue() {
   async function submit(e) {
     e.preventDefault();
     try {
+      const degree = f.degreeType === "Autre" ? f.otherDegree.trim() : f.degreeType;
+      const data = {
+        name: f.name, email: f.email, ref: f.ref, program: f.program,
+        title: f.title, degree, date: f.date,
+      };
       setState({ s: "busy", m: "Connexion a MetaMask..." });
       const c = await writeContract();
       const salt = newSalt();
-      const hash = computeHash(f, salt);
+      const hash = computeHash(data, salt);
       let cid = "", keyHex = "";
       if (file) {
         setState({ s: "busy", m: "Chiffrement et envoi IPFS..." });
@@ -28,11 +36,15 @@ export default function Issue() {
       setState({ s: "busy", m: "Confirmez la transaction dans MetaMask..." });
       const tx = await c.issue(hash, cid);
       await tx.wait();
-      const token = await sealLink({ n: f.name, p: f.program, d: f.degree, t: f.date, s: salt, k: keyHex });
-      const url = `${location.origin}${location.pathname}#/verifier?c=${token}`;      setResult({ url, hash, tx: tx.hash });
+      const token = await sealLink({
+        n: data.name, e: data.email, r: data.ref, p: data.program,
+        h: data.title, d: data.degree, t: data.date, s: salt, k: keyHex,
+      });
+      const url = `${location.origin}${location.pathname}#/verifier?c=${token}`;
+      setResult({ url, hash, tx: tx.hash });
       setState({ s: "ok" });
     } catch (err) {
-      setState({ s: "err", m: readableError(err) });    
+      setState({ s: "err", m: readableError(err) });
     }
   }
 
@@ -42,7 +54,7 @@ export default function Issue() {
       const c = await writeContract();
       await (await c.revoke(revokeHash.trim())).wait();
       setState({ s: "ok", m: "Attestation revoquee." });
-    } catch (err) { 
+    } catch (err) {
       setState({ s: "err", m: readableError(err) });
     }
   }
@@ -50,24 +62,50 @@ export default function Issue() {
   const download = () => {
     const a = document.createElement("a");
     a.href = document.getElementById("qr").toDataURL("image/png");
-    a.download = "attestation-qr.png"; a.click();
+    a.download = "attestation-qr.png";
+    a.click();
+  };
+
+  const reset = () => {
+    setF(empty); setFile(null); setResult(null); setState({ s: "idle" });
   };
 
   return (
     <div className="grid">
       <section className="panel">
         <h1>Emettre une attestation</h1>
-        <p className="lead">Reserve aux comptes disposant du role emetteur. Les informations ne quittent pas votre navigateur : seul leur empreinte est publiee.</p>
+        <p className="lead">
+          Reserve aux comptes disposant du role emetteur. Les informations ne quittent pas votre
+          navigateur : seule leur empreinte est publiee.
+        </p>
         <form onSubmit={submit}>
-          <label>Nom complet<input required value={f.name} onChange={set("name")} /></label>
-          <label>Filiere<input required value={f.program} onChange={set("program")} /></label>
-          <label>Diplome<input required value={f.degree} onChange={set("degree")} /></label>
-          <label>Date d'obtention<input required type="date" value={f.date} onChange={set("date")} /></label>
+          <label>Nom complet
+            <input required value={f.name} onChange={set("name")} /></label>
+          <label>Email de l'etudiant
+            <input required type="email" value={f.email} onChange={set("email")} /></label>
+          <label>Reference d'inscription
+            <input required value={f.ref} onChange={set("ref")} /></label>
+          <label>Filiere
+            <input required value={f.program} onChange={set("program")} /></label>
+          <label>Type de diplome
+            <select value={f.degreeType} onChange={set("degreeType")}>
+              <option>Licence</option>
+              <option>Ingénierie</option>
+              <option>Autre</option>
+            </select></label>
+          {f.degreeType === "Autre" && (
+            <label>Precisez le type de diplome
+              <input required value={f.otherDegree} onChange={set("otherDegree")} /></label>
+          )}
+          <label>Titre du diplome
+            <input required value={f.title} onChange={set("title")} /></label>
+          <label>Date d'obtention
+            <input required type="date" value={f.date} onChange={set("date")} /></label>
           <label>Document PDF (facultatif, chiffre avant envoi)
             <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files[0])} /></label>
           <button disabled={state.s === "busy"}>Emettre l'attestation</button>
         </form>
-        {state.s !== "idle" && <p className={`msg ${state.s}`}>{state.m || (state.s === "ok" && !result ? "" : "")}</p>}
+        {state.m && <p className={`msg ${state.s}`}>{state.m}</p>}
       </section>
 
       <section className="panel">
@@ -76,11 +114,11 @@ export default function Issue() {
             <h2>Attestation emise</h2>
             <div className="qr"><QRCodeCanvas id="qr" value={result.url} size={220} includeMargin /></div>
             <button onClick={download}>Telecharger le QR code</button>
-            <button onClick={() => { setF(empty); setFile(null); setResult(null); setState({ s: "idle" }); }}>
-              Nouvelle attestation
-            </button>
+            <button onClick={reset}>Nouvelle attestation</button>
             <p className="mono">Empreinte : {result.hash}</p>
-            <a href={`https://sepolia.etherscan.io/tx/${result.tx}`} target="_blank" rel="noreferrer">Voir la transaction</a>
+            <a href={`https://sepolia.etherscan.io/tx/${result.tx}`} target="_blank" rel="noreferrer">
+              Voir la transaction
+            </a>
           </>
         ) : (
           <>

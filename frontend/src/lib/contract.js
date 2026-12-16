@@ -33,7 +33,12 @@ export async function writeContract() {
 
 // Hash = keccak256(donnees canoniques + sel). Le sel reste dans le QR/lien, jamais on-chain.
 export const newSalt = () => hexlify(randomBytes(16));
-export const canonical = (d) => [d.name, d.program, d.degree, d.date].map((s) => s.trim()).join("|");
+export const canonical = (d) => {
+  const base = [d.name, d.program, d.degree, d.date];
+  // Nouveaux champs : ajoutes seulement s'ils existent (compatible avec les anciens liens)
+  const extra = d.email || d.ref || d.title ? [(d.email || "").toLowerCase(), d.ref, d.title] : [];
+  return [...base, ...extra].map((s) => (s || "").trim()).join("|");
+};
 export const computeHash = (d, salt) => keccak256(toUtf8Bytes(canonical(d) + "|" + salt));
 
 // Chiffrement AES-GCM du document avant envoi sur IPFS (la cle va dans le QR)
