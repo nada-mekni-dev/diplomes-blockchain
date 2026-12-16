@@ -29,9 +29,6 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - run: npm run build
-        env:
-          VITE_SEPOLIA_RPC: ${{ secrets.VITE_SEPOLIA_RPC }}
-          VITE_LINK_SECRET: ${{ secrets.VITE_LINK_SECRET }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: frontend/dist }
 
