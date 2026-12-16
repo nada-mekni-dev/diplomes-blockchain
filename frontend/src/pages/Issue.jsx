@@ -41,10 +41,12 @@ export default function Issue() {
         s: "ok",
         m: `E-mail transmis a ${to}. Si l'adresse n'existe pas, un message d'echec arrivera dans la boite d'envoi. Verifiez aussi le dossier spam.`,
       });
-    } catch {
+    } catch (err) {
+      console.error("EmailJS:", err);
+      const detail = err?.text || err?.message || "erreur inconnue";
       setMail({
         s: "err",
-        m: "L'e-mail n'a pas pu etre envoye (adresse incorrecte ou service indisponible). L'attestation est bien emise : telechargez le QR code ou reessayez.",
+        m: `L'e-mail n'a pas pu etre envoye (${detail}). L'attestation est bien emise : telechargez le QR code ou reessayez.`,
       });
     }
   }
