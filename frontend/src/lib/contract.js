@@ -13,10 +13,11 @@ export const ABI = [
   "error NotAllowed()",
   "error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)",
 ];
-const RPC = import.meta.env.VITE_SEPOLIA_RPC || "https://rpc.sepolia.org";
+const RPC = import.meta.env.VITE_SEPOLIA_RPC || "https://ethereum-sepolia-rpc.publicnode.com";
 export const SEPOLIA_ID = 11155111n;
 
-export const readContract = () => new Contract(deployment.address, ABI, new JsonRpcProvider(RPC));
+export const readContract = () =>
+  new Contract(deployment.address, ABI, new JsonRpcProvider(RPC, 11155111, { staticNetwork: true }));
 
 export async function writeContract() {
   if (!window.ethereum) throw new Error("MetaMask est introuvable. Installez l'extension.");
