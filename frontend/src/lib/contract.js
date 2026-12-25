@@ -1,4 +1,4 @@
-import { BrowserProvider, JsonRpcProvider, Contract, keccak256, toUtf8Bytes, hexlify, randomBytes } from "ethers";
+import { BrowserProvider, JsonRpcProvider, Contract, keccak256, toUtf8Bytes, hexlify, randomBytes, ZeroHash } from "ethers";
 import deployment from "./deployment.json";
 
 export const ABI = [
@@ -109,3 +109,30 @@ export function readableError(err) {
 // Cle de reference : empreinte de la reference d'inscription (jamais la reference en clair)
 export const refKeyOf = (ref) =>
   keccak256(toUtf8Bytes(ref.trim().toLowerCase() + "|" + (import.meta.env.VITE_REF_PEPPER || "pds031-ref")));
+
+export async function signIn() {
+  const signer = await writeSigner();
+  const address = await signer.getAddress();
+  const c = readContract();
+  const [isIssuer, isAdmin] = await Promise.all([
+    c.hasRole(await c.ISSUER_ROLE(), address),
+    c.hasRole(ZeroHash, address),
+  ]);
+  if (!isIssuer && !isAdmin) {
+    throw Object.assign(new Error(`Ce compte (${address}) n'a pas le role emetteur.`), { code: "NOT_ISSUER" });
+  }
+  const msg =
+    `Attestia - connexion a l'espace etablissement\nAdresse : ${address}\n` +
+    `Nonce : ${hexlify(randomBytes(8))}\nDate : ${new Date().toISOString()}`;
+  await signer.signMessage(msg);
+  return { address, role: isAdmin ? "Administrateur" : "Emetteur", at: Date.now() };
+}
+
+async function writeSigner() {
+  if (!window.ethereum) throw new Error("MetaMask est introuvable. Installez l'extension (ordinateur) ou ouvrez ce site dans l'application MetaMask (telephone).");
+  const provider = new BrowserProvider(window.ethereum);
+  await provider.send("eth_requestAccounts", []);
+  const { chainId } = await provider.getNetwork();
+  if (chainId !== SEPOLIA_ID) await provider.send("wallet_switchEthereumChain", [{ chainId: "0xaa36a7" }]);
+  return new BrowserProvider(window.ethereum).getSigner();
+}
