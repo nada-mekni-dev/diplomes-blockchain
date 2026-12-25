@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { readContract, computeHash, openLink } from "../lib/contract.js";
+import { t, locale } from "../lib/i18n.js";
 
 const maskEmail = (e) => {
   const [u, d] = e.split("@");
@@ -26,13 +27,10 @@ export default function Verify() {
       setData(d);
       try {
         const hash = computeHash(
-          { name: d.n, email: d.e, ref: d.r, program: d.p, title: d.h, degree: d.d, date: d.t },
-          d.s
-        );
+          { name: d.n, email: d.e, ref: d.r, program: d.p, title: d.h, degree: d.d, date: d.t }, d.s);
         const r = await readContract().verify(hash);
-        if (!cancelled)
-          setRes({ exists: r.exists, revoked: r.revoked, issuer: r.issuer, issuedAt: Number(r.issuedAt) });
-      } catch { if (!cancelled) setState("net"); }
+        if (!cancelled) setRes({ exists: r.exists, revoked: r.revoked, issuer: r.issuer, issuedAt: Number(r.issuedAt) });
+      } catch (e) { console.error(e); if (!cancelled) setState("net"); }
     })();
     return () => { cancelled = true; };
   }, [token]);
@@ -40,7 +38,7 @@ export default function Verify() {
   if (!token) return <Navigate to="/" replace />;
 
   const status =
-    state === "bad" ? "invalid" : state === "net" ? "invalid"
+    state === "bad" || state === "net" ? "invalid"
     : !res ? "wait" : !res.exists ? "invalid" : res.revoked ? "revoked" : "valid";
   const label = {
     wait: "Verification...",
@@ -51,27 +49,27 @@ export default function Verify() {
 
   return (
     <section className={`panel narrow verdict ${status}`}>
-      <h1>{label}</h1>
-      {state === "net" && <p className="msg err">Impossible de joindre le reseau Sepolia. Reessayez.</p>}
-      {state === "bad" && <p className="lead">Le lien est invalide ou a ete modifie. Le document est peut-etre falsifie.</p>}
-      {data && status !== "invalid" || (data && res && !res.exists) ? (
+      <h1>{t(label)}</h1>
+      {state === "net" && <p className="msg err">{t("Impossible de joindre le reseau Sepolia. Reessayez.")}</p>}
+      {state === "bad" && <p className="lead">{t("Le lien est invalide ou a ete modifie. Le document est peut-etre falsifie.")}</p>}
+      {data && state === "wait" && (
         <dl>
-          <dt>Titulaire</dt><dd>{data.n}</dd>
-          {data.e && <><dt>Email</dt><dd>{maskEmail(data.e)}</dd></>}
-          {data.r && <><dt>Inscription</dt><dd>{data.r}</dd></>}
-          <dt>Filiere</dt><dd>{data.p}</dd>
-          <dt>Type</dt><dd>{data.d}</dd>
-          {data.h && <><dt>Titre</dt><dd>{data.h}</dd></>}
-          <dt>Date</dt><dd>{data.t}</dd>
+          <dt>{t("Titulaire")}</dt><dd>{data.n}</dd>
+          {data.e && <><dt>{t("Email")}</dt><dd dir="ltr">{maskEmail(data.e)}</dd></>}
+          {data.r && <><dt>{t("Inscription")}</dt><dd dir="ltr">{data.r}</dd></>}
+          <dt>{t("Filiere")}</dt><dd>{data.p}</dd>
+          <dt>{t("Type")}</dt><dd>{t(data.d)}</dd>
+          {data.h && <><dt>{t("Titre")}</dt><dd>{data.h}</dd></>}
+          <dt>{t("Date")}</dt><dd>{data.t}</dd>
           {res?.exists && (
             <>
-              <dt>Emise le</dt><dd>{new Date(res.issuedAt * 1000).toLocaleDateString("fr-FR")}</dd>
-              <dt>Emetteur</dt><dd className="mono">{res.issuer}</dd>
+              <dt>{t("Emise le")}</dt><dd>{new Date(res.issuedAt * 1000).toLocaleDateString(locale())}</dd>
+              <dt>{t("Emetteur")}</dt><dd className="mono">{res.issuer}</dd>
             </>
           )}
         </dl>
-      ) : null}
-      {res && !res.exists && <p className="lead">Ces informations ne correspondent a aucune attestation enregistree.</p>}
+      )}
+      {res && !res.exists && <p className="lead">{t("Ces informations ne correspondent a aucune attestation enregistree.")}</p>}
     </section>
   );
 }

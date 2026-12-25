@@ -53,4 +53,34 @@ describe("DiplomaRegistry", () => {
     expect((await c.verify(ethers.ZeroHash)).exists).to.be.false;
     expect((await c.refStatus(rk)).used).to.be.false;
   });
+    
+  const mk = (n) => {
+    const h = [], r = [], c = [];
+    for (let i = 0; i < n; i++) {
+      h.push(ethers.keccak256(ethers.toUtf8Bytes("h" + i)));
+      r.push(ethers.keccak256(ethers.toUtf8Bytes("r" + i)));
+      c.push("");
+    }
+    return [h, r, c];
+  };
+  it("emet un lot", async () => {
+    const [hs, rs, cs] = mk(5);
+    await c.issueBatch(hs, rs, cs);
+    for (const x of hs) expect((await c.verify(x)).exists).to.be.true;
+  });
+  it("lot atomique : une reference deja utilisee annule tout", async () => {
+    const [hs, rs, cs] = mk(3);
+    await c.issue(ethers.keccak256(ethers.toUtf8Bytes("x")), rs[2], "");
+    await expect(c.issueBatch(hs, rs, cs)).to.be.revertedWithCustomError(c, "ReferenceAlreadyUsed");
+    expect((await c.verify(hs[0])).exists).to.be.false;
+  });
+  it("refuse lot vide, trop grand, incoherent ou non-emetteur", async () => {
+    await expect(c.issueBatch([], [], [])).to.be.revertedWithCustomError(c, "EmptyBatch");
+    const [hs, rs, cs] = mk(51);
+    await expect(c.issueBatch(hs, rs, cs)).to.be.revertedWithCustomError(c, "BatchTooLarge");
+    const [h2, r2] = mk(2);
+    await expect(c.issueBatch(h2, r2, [""])).to.be.revertedWithCustomError(c, "LengthMismatch");
+    const [h3, r3, c3] = mk(1);
+    await expect(c.connect(other).issueBatch(h3, r3, c3)).to.be.reverted;
+  });
 });

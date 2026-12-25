@@ -34,8 +34,25 @@ contract DiplomaRegistry is AccessControl {
     }
 
     function issue(bytes32 hash, bytes32 refKey, string calldata cid) external onlyRole(ISSUER_ROLE) {
+        _issue(hash, refKey, cid);
+    }
+
+    /// @notice Emission atomique : si une ligne echoue, tout le lot est annule
+    function issueBatch(
+        bytes32[] calldata hashes,
+        bytes32[] calldata refKeys,
+        string[] calldata cids
+    ) external onlyRole(ISSUER_ROLE) {
+        uint256 n = hashes.length;
+        if (n == 0) revert EmptyBatch();
+        if (n > MAX_BATCH) revert BatchTooLarge();
+        if (refKeys.length != n || cids.length != n) revert LengthMismatch();
+        for (uint256 i; i < n; ++i) _issue(hashes[i], refKeys[i], cids[i]);
+    }
+
+    function _issue(bytes32 hash, bytes32 refKey, string calldata cid) internal {
         if (diplomas[hash].issuedAt != 0) revert AlreadyIssued();
-        if (refToHash[refKey] != bytes32(0)) revert ReferenceAlreadyUsed(); // bloque aussi si revoquee
+        if (refToHash[refKey] != bytes32(0)) revert ReferenceAlreadyUsed();
         diplomas[hash] = Diploma(msg.sender, uint64(block.timestamp), false, cid);
         refToHash[refKey] = hash;
         emit DiplomaIssued(hash, msg.sender, cid);
@@ -67,4 +84,9 @@ contract DiplomaRegistry is AccessControl {
         Diploma storage d = diplomas[hash];
         return (d.issuedAt != 0, d.revoked, d.issuer, d.issuedAt, d.cid);
     }
+
+    uint256 public constant MAX_BATCH = 50;
+    error LengthMismatch();
+    error EmptyBatch();
+    error BatchTooLarge();
 }

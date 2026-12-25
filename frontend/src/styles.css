@@ -4,7 +4,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,syste
 h1,h2,.brand{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em}
 h1{font-size:2rem;margin:0 0 .5rem}h2{font-size:1.4rem;margin:0 0 .75rem}
 .top{display:flex;justify-content:space-between;align-items:center;padding:1rem clamp(1rem,5vw,3rem);background:var(--ink)}
-.top a{color:#fff;text-decoration:none;margin-left:1.25rem;opacity:.8}
+.top a{color:#fff;text-decoration:none;margin-inline-start:1.25rem;opacity:.8}
 .top a.active,.top a:hover{opacity:1;text-decoration:underline;text-underline-offset:6px}
 .top .brand{color:#fff}
 main{max-width:1000px;margin:2rem auto;padding:0 1rem;min-height:70vh}
@@ -20,10 +20,10 @@ button:disabled{opacity:.5;cursor:wait}.danger{background:var(--bad)}
 .msg{margin-top:1rem;font-weight:500}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}.msg.busy{color:var(--muted)}
 .qr{display:flex;justify-content:center;padding:1rem}
 .mono{font-family:ui-monospace,monospace;font-size:.8rem;word-break:break-all;color:var(--muted)}
-.verdict{border-left:8px solid var(--line)}
-.verdict.valid{border-left-color:var(--ok)}.verdict.valid h1{color:var(--ok)}
-.verdict.invalid{border-left-color:var(--bad)}.verdict.invalid h1{color:var(--bad)}
-.verdict.revoked{border-left-color:var(--warn)}.verdict.revoked h1{color:var(--warn)}
+.verdict{border-inline-start:8px solid var(--line)}
+.verdict.valid{border-inline-start-color:var(--ok)}.verdict.valid h1{color:var(--ok)}
+.verdict.invalid{border-inline-start-color:var(--bad)}.verdict.invalid h1{color:var(--bad)}
+.verdict.revoked{border-inline-start-color:var(--warn)}.verdict.revoked h1{color:var(--warn)}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:.4rem 1.25rem;margin:1.25rem 0 0}
 dt{color:var(--muted)}dd{margin:0;font-weight:500}
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:2rem 1rem}
@@ -32,7 +32,18 @@ select{display:block;width:100%;margin-top:.3rem;padding:.65rem .75rem;border:1p
 select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 button.link{background:none;color:var(--accent);padding:0;margin:0;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .top nav{display:flex;align-items:center;gap:1rem}
-.top .chip{color:#fff;background:rgba(255,255,255,.12);padding:.25rem .7rem;border-radius:999px;font-size:.85rem;margin-left:0}
+.top .chip{color:#fff;background:rgba(255,255,255,.12);padding:.25rem .7rem;border-radius:999px;font-size:.85rem;margin-inline-start:0}
 .top button.ghost{margin:0;padding:.35rem .8rem;background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;font-size:.9rem}
 .top button.ghost:hover{background:rgba(255,255,255,.12)}
 @media (max-width:640px){.top{flex-wrap:wrap;gap:.5rem}.top nav{flex-wrap:wrap}}
+.top .right{display:flex;align-items:center;gap:1rem}
+.top select.lang{width:auto;margin:0;padding:.3rem .6rem;background:#fff;font-size:.9rem}
+.mono{direction:ltr;unicode-bidi:plaintext}
+input[type=email]{text-align:start}
+html[lang="ar"] body,html[lang="ar"] h1,html[lang="ar"] h2,html[lang="ar"] .brand{font-family:"Noto Sans Arabic",system-ui,sans-serif}
+button.secondary{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.table-wrap{overflow-x:auto;margin-top:1rem}
+table{width:100%;border-collapse:collapse}
+th,td{padding:.5rem .6rem;border-bottom:1px solid var(--line);text-align:start;font-size:.9rem}
+.ok{color:var(--ok);font-weight:500}.bad{color:var(--bad);font-weight:500}
+@media (max-width:640px){.top .right{flex-wrap:wrap}}

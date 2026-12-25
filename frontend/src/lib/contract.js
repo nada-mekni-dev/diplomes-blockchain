@@ -1,5 +1,7 @@
 import { BrowserProvider, JsonRpcProvider, Contract, keccak256, toUtf8Bytes, hexlify, randomBytes, ZeroHash } from "ethers";
 import deployment from "./deployment.json";
+import { t } from "./i18n.js";
+
 
 export const ABI = [
   "function issue(bytes32 hash, bytes32 refKey, string cid)",
@@ -14,6 +16,10 @@ export const ABI = [
   "error AlreadyRevoked()",
   "error NotAllowed()",
   "error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)",
+  "function issueBatch(bytes32[] hashes, bytes32[] refKeys, string[] cids)",
+  "error LengthMismatch()",
+  "error EmptyBatch()",
+  "error BatchTooLarge()",
 ];
 const RPC = import.meta.env.VITE_SEPOLIA_RPC || "https://ethereum-sepolia-rpc.publicnode.com";
 export const SEPOLIA_ID = 11155111n;
@@ -22,7 +28,7 @@ export const readContract = () =>
   new Contract(deployment.address, ABI, new JsonRpcProvider(RPC, 11155111, { staticNetwork: true }));
 
 export async function writeContract() {
-  if (!window.ethereum) throw new Error("MetaMask est introuvable. Installez l'extension.");
+  if (!window.ethereum) throw new Error("MetaMask est introuvable. Installez l'extension (ordinateur) ou ouvrez ce site dans l'application MetaMask (telephone).");
   const provider = new BrowserProvider(window.ethereum);
   await provider.send("eth_requestAccounts", []);
   const { chainId } = await provider.getNetwork();
@@ -94,7 +100,7 @@ export async function openLink(token) {
 }
 
 export function readableError(err) {
-  if (err?.code === "ACTION_REJECTED") return "Transaction annulee dans MetaMask.";
+  if (err?.code === "ACTION_REJECTED") return t("Transaction annulee dans MetaMask.");
   const map = {
     AlreadyIssued: "Cette attestation est deja enregistree.",
     NotFound: "Empreinte inconnue : aucune attestation ne correspond.",
@@ -102,8 +108,12 @@ export function readableError(err) {
     NotAllowed: "Ce compte ne peut pas revoquer cette attestation (emetteur d'origine ou admin requis).",
     AccessControlUnauthorizedAccount: "Ce compte n'a pas le role emetteur.",
     ReferenceAlreadyUsed: "Une attestation existe deja pour cette reference d'inscription (generee ou revoquee).",
+    EmptyBatch: "Le lot est vide.",
+    BatchTooLarge: "Maximum 50 lignes par lot.",
+    LengthMismatch: "Les listes du lot sont incoherentes.",
   };
-  return map[err?.revert?.name] || err?.shortMessage || err?.message || "Erreur inconnue.";
+  const k = map[err?.revert?.name];
+  return k ? t(k) : err?.shortMessage || err?.message || t("Erreur inconnue.");
 }
 
 // Cle de reference : empreinte de la reference d'inscription (jamais la reference en clair)
@@ -119,7 +129,7 @@ export async function signIn() {
     c.hasRole(ZeroHash, address),
   ]);
   if (!isIssuer && !isAdmin) {
-    throw Object.assign(new Error(`Ce compte (${address}) n'a pas le role emetteur.`), { code: "NOT_ISSUER" });
+    throw Object.assign(new Error("NOT_ISSUER"), { code: "NOT_ISSUER", address });
   }
   const msg =
     `Attestia - connexion a l'espace etablissement\nAdresse : ${address}\n` +
