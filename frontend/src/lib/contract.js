@@ -31,6 +31,7 @@ export async function writeContract() {
   }
   const signer = await new BrowserProvider(window.ethereum).getSigner();
   return new Contract(deployment.address, ABI, signer);
+  if (!window.ethereum) throw new Error("MetaMask est introuvable. Installez l'extension (ordinateur) ou ouvrez ce site dans l'application MetaMask (telephone).");
 }
 
 // Hash = keccak256(donnees canoniques + sel). Le sel reste dans le QR/lien, jamais on-chain.

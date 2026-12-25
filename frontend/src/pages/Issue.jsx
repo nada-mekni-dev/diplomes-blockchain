@@ -19,6 +19,9 @@ export default function Issue() {
   const [confirm, setConfirm] = useState("");
   const [suggest, setSuggest] = useState("");
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  const noWallet = isMobile && !window.ethereum;
+  const deepLink = "https://metamask.app.link/dapp/" + location.host + location.pathname;
 
   async function checkRef(ref) {
     if (!ref.trim()) { setRefMsg(""); return false; }
@@ -176,6 +179,12 @@ export default function Issue() {
           <label>Document PDF (facultatif, chiffre avant envoi)
             <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files[0])} /></label>
           <button disabled={state.s === "busy" || !!refMsg || !!emailErr}>Emettre l'attestation</button>
+          {noWallet && (
+            <div className="msg err" role="alert">
+              <p>Pour emettre une attestation depuis un telephone, ouvrez ce site dans l'application MetaMask.</p>
+              <a href={deepLink}><button type="button">Ouvrir dans MetaMask</button></a>
+            </div>
+          )}
         </form>
         {state.m && <p className={`msg ${state.s}`}>{state.m}</p>}
       </section>
