@@ -6,6 +6,7 @@ async function main() {
   await c.waitForDeployment();
   const address = await c.getAddress();
   console.log("DiplomaRegistry deployed:", address);
-  fs.writeFileSync("frontend/src/lib/deployment.json", JSON.stringify({ address }, null, 2));
+  const rc = await c.deploymentTransaction().wait();
+  fs.writeFileSync("frontend/src/lib/deployment.json", JSON.stringify({ address, block: rc.blockNumber }, null, 2));
 }
 main().catch((e) => { console.error(e); process.exit(1); });

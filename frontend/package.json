@@ -11,6 +11,9 @@
   "dependencies": {
     "@emailjs/browser": "^5.0.3",
     "ethers": "^6.13.0",
+    "jspdf": "^4.2.1",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
     "qrcode.react": "^4.0.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

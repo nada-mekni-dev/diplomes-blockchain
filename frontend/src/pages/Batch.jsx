@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { writeContract, readContract, newSalt, computeHash, sealLink, readableError, refKeyOf } from "../lib/contract.js";
+import { writeContract, readContract, newSalt, computeHash, sealLink, readableError, refKeyOf, INSTITUTION } from "../lib/contract.js";
 import { isEmail, sendQrMail } from "../lib/mail.js";
 import { parseCSV } from "../lib/csv.js";
 import { t } from "../lib/i18n.js";
 import { addJournal } from "../lib/journal.js";
 import Card from "../components/Card.jsx";
+import { makeCertificate } from "../lib/certificate.js";
 
 const MAX = 50;
 const COLS = ["nom", "email", "reference", "filiere", "diplome", "titre", "date"];
@@ -13,10 +14,10 @@ const validDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.par
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 const TEMPLATE =
-  "nom;email;reference;filiere;diplome;titre;date\n" +
-  "Nada Mekni;nada@example.com;REF-0001;Genie Logiciel;Ingénierie;Ingénierie en Génie Logiciel;2026-06-30\n";
+  "nom;email;reference;filiere;diplome;titre;date;expiration\n" +
+  "Nada Mekni;nada@example.com;REF-0001;Genie Logiciel;Ingénierie;Ingénierie en Génie Logiciel;2026-06-30;\n";
 
-function download(name, text) {
+  function download(name, text) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" }));
   a.download = name;
@@ -39,6 +40,7 @@ export default function Batch({ address }) {
     if (table.length < 2) return setFileErr(t("Fichier vide."));
     const head = table[0].map(norm);
     const idx = COLS.map((c) => head.indexOf(c));
+    const ix = head.indexOf("expiration");
     const missing = COLS.filter((_, i) => idx[i] < 0);
     if (missing.length) return setFileErr(`${t("Colonnes manquantes :")} ${missing.join(", ")}`);
     if (table.length - 1 > MAX) return setFileErr(t("Maximum 50 lignes par lot."));
@@ -46,11 +48,13 @@ export default function Batch({ address }) {
     const seen = new Set();
     const list = table.slice(1).map((r, n) => {
       const g = (c) => (r[idx[COLS.indexOf(c)]] || "").trim();
-      const d = { name: g("nom"), email: g("email"), ref: g("reference"), program: g("filiere"), degree: g("diplome"), title: g("titre"), date: g("date") };
+      const d = { name: g("nom"), email: g("email"), ref: g("reference"), program: g("filiere"), degree: g("diplome"), title: g("titre"), date: g("date"), expires: ix >= 0 ? (r[ix] || "").trim() : "" };
       let error = "";
-      if (Object.values(d).some((v) => !v)) error = "Champ manquant";
+      const { expires, ...req } = d;
+      if (Object.values(req).some((v) => !v)) error = "Champ manquant";
       else if (!isEmail(d.email)) error = "E-mail invalide";
       else if (!validDate(d.date)) error = "Date invalide (AAAA-MM-JJ)";
+      else if (expires && (!validDate(expires) || expires <= d.date)) error = "Date d'expiration invalide";
       else if (seen.has(d.ref.toLowerCase())) error = "Reference en double dans le fichier";
       if (d.ref) seen.add(d.ref.toLowerCase());
       return { line: n + 2, d, error };
@@ -84,11 +88,12 @@ export default function Batch({ address }) {
       );
       setState({ s: "busy", m: "Emission du lot en cours..." });
       await tx.wait();
-      addJournal(address, items.map((i) => ({ hash: i.hash, ref: i.d.ref, name: i.d.name, email: i.d.email, program: i.d.program, degree: i.d.degree, title: i.d.title, date: i.d.date, tx: tx.hash, at: Date.now() })));
+      addJournal(address, items.map((i) => ({ hash: i.hash, ref: i.d.ref, name: i.d.name, email: i.d.email, program: i.d.program, degree: i.d.degree, title: i.d.title, date: i.d.date, tx: tx.hash, at: Date.now(), expires: i.d.expires })));
       for (const i of items) {
         const token = await sealLink({
           n: i.d.name, e: i.d.email, r: i.d.ref, p: i.d.program,
           h: i.d.title, d: i.d.degree, t: i.d.date, s: i.salt, k: "",
+          x: i.d.expires,
         });
         i.url = `${location.origin}${location.pathname}#/verifier?c=${token}`;
       }
@@ -108,6 +113,8 @@ export default function Batch({ address }) {
 
   const reset = () => { setRows(null); setDone(null); setFileErr(""); setState({ s: "idle" }); setK((x) => x + 1); };
   const good = rows ? rows.filter((r) => !r.error) : [];
+  const report = () => download("rapport-erreurs.csv",
+    ["ligne;nom;reference;erreur", ...rows.filter((r) => r.error).map((r) => [r.line, r.d.name, r.d.ref, t(r.error)].map(cell).join(";"))].join("\n"));
 
   return (
   <div className="issue">
@@ -128,6 +135,9 @@ export default function Batch({ address }) {
           <p className="lead">
             {good.length} {t("lignes valides")} · {rows.length - good.length} {t("lignes en erreur")}
           </p>
+          {rows.length - good.length > 0 && (
+            <button type="button" className="secondary small" onClick={report}>{t("Telecharger le rapport d'erreurs")}</button>
+          )}
           <div className="table-wrap">
             <table>
               <thead><tr><th>#</th><th>{t("Nom complet")}</th><th>{t("Reference d'inscription")}</th><th>{t("Statut")}</th></tr></thead>
@@ -151,12 +161,14 @@ export default function Batch({ address }) {
         <>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>{t("Nom complet")}</th><th>{t("Email de l'etudiant")}</th><th>{t("Statut")}</th></tr></thead>
+              <thead><tr><th>{t("Nom complet")}</th><th>{t("Email de l'etudiant")}</th><th>{t("Statut")}</th><th></th></tr></thead>
               <tbody>
                 {done.items.map((i) => (
                   <tr key={i.hash}>
                     <td>{i.d.name}</td><td dir="ltr">{i.d.email}</td>
                     <td className={i.mail === "E-mail echoue" ? "bad" : i.mail === "E-mail envoye" ? "ok" : ""}>{t(i.mail)}</td>
+                    <td><button type="button" className="secondary small"
+                      onClick={() => makeCertificate({ institution: INSTITUTION, ...i.d, url: i.url, hash: i.hash })}>PDF</button></td>
                   </tr>
                 ))}
               </tbody>

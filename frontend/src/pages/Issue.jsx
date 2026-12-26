@@ -6,8 +6,10 @@ import {
 import { isEmail, sendQrMail, suggestDomain } from "../lib/mail.js";
 import { addJournal } from "../lib/journal.js";
 import { t } from "../lib/i18n.js";
+import { /* ...existants... */ INSTITUTION } from "../lib/contract.js";
+import { makeCertificate } from "../lib/certificate.js";
 
-const empty = { name: "", email: "", ref: "", program: "", title: "", degreeType: "Licence", otherDegree: "", date: "" };
+const empty = { name: "", email: "", ref: "", program: "", title: "", degreeType: "Licence", otherDegree: "", date: "", expires: "" };
 const EMAIL_ERR = "Adresse e-mail invalide (exemple : nom@domaine.com).";
 
 function Avatar() {
@@ -94,10 +96,17 @@ export default function Issue({ address }) {
       setEmailErr("Les deux adresses e-mail ne correspondent pas.");
       return;
     }
+    
+    if (f.expires && f.expires <= f.date) {
+      setState({ s: "err", m: t("La date d'expiration doit etre posterieure a la date d'obtention.") });
+      return;
+    }
+
     if (await checkRef(f.ref)) return;
+
     try {
       const degree = f.degreeType === "Autre" ? f.otherDegree.trim() : f.degreeType;
-      const data = { name: f.name, email: f.email, ref: f.ref, program: f.program, title: f.title, degree, date: f.date };
+      const data = { name: f.name, email: f.email, ref: f.ref, program: f.program, title: f.title, degree, date: f.date, expires: f.expires };
       setState({ s: "busy", m: t("Connexion a MetaMask...") });
       const c = await writeContract();
       const salt = newSalt();
@@ -112,13 +121,13 @@ export default function Issue({ address }) {
       setState({ s: "busy", m: t("Confirmez la transaction dans MetaMask...") });
       const tx = await c.issue(hash, refKeyOf(f.ref), cid);
       await tx.wait();
-      addJournal(address, [{ hash, ref: data.ref, name: data.name, email: data.email, program: data.program, degree: data.degree, title: data.title, date: data.date, tx: tx.hash, at: Date.now() }]);
+      addJournal(address, [{ hash, ref: data.ref, name: data.name, email: data.email, program: data.program, degree: data.degree, title: data.title, date: data.date, tx: tx.hash, at: Date.now(), expires: data.expires }]);
       const token = await sealLink({
         n: data.name, e: data.email, r: data.ref, p: data.program,
-        h: data.title, d: data.degree, t: data.date, s: salt, k: keyHex,
+        h: data.title, d: data.degree, t: data.date, s: salt, k: keyHex, x: data.expires,
       });
       const url = `${location.origin}${location.pathname}#/verifier?c=${token}`;
-      setResult({ url, hash, tx: tx.hash });
+      setResult({ url, hash, tx: tx.hash, data });
       setState({ s: "ok" });
       deliver(url, data.email, data.name);
     } catch (err) {
@@ -132,6 +141,8 @@ export default function Issue({ address }) {
     a.download = "attestation-qr.png";
     a.click();
   };
+
+  const certificate = () => makeCertificate({ institution: INSTITUTION, ...result.data, url: result.url, hash: result.hash });
 
   const reset = () => {
     setF(empty); setConfirm(""); setFile(null); setResult(null); setState({ s: "idle" });
@@ -209,6 +220,9 @@ export default function Issue({ address }) {
             <label>{t("Date d'obtention")}
               <input required type="date" value={f.date} onChange={set("date")} /></label>
 
+            <label>{t("Date d'expiration (facultatif)")}
+              <input type="date" min={f.date || undefined} value={f.expires} onChange={set("expires")} /></label>
+
             <label>{t("Document PDF (facultatif, chiffre avant envoi)")}
               <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files[0])} /></label>
 
@@ -226,6 +240,7 @@ export default function Issue({ address }) {
           <div className="qr"><QRCodeCanvas id="qr" value={result.url} size={220} includeMargin /></div>
           <button onClick={download}>{t("Telecharger le QR code")}</button>
           <button className="secondary" onClick={reset}>{t("Nouvelle attestation")}</button>
+          <button type="button" onClick={certificate}>{t("Telecharger le certificat (PDF)")}</button>
           {mail && <p className={`msg ${mail.s}`} role="alert">{mail.m}</p>}
           {mail?.s === "err" && <button onClick={() => deliver(result.url, f.email, f.name)}>{t("Reessayer l'envoi")}</button>}
           <p className="mono">{t("Empreinte :")} {result.hash}</p>

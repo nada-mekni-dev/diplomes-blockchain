@@ -2,6 +2,7 @@ import { useState } from "react";
 import { signIn } from "../lib/contract.js";
 import { t } from "../lib/i18n.js";
 import Card from "../components/Card.jsx";
+import { Link } from "react-router-dom";
 
 export default function Login({ onLogin }) {
   const [busy, setBusy] = useState(false);
@@ -34,6 +35,7 @@ export default function Login({ onLogin }) {
         <button onClick={connect} disabled={busy}>
           {busy ? t("Connexion en cours...") : t("Se connecter avec MetaMask")}
         </button>
+        <p className="lead"><Link to="/controle">{t("Verifier une attestation")}</Link></p>
         {noWallet && (
           <p className="lead">{t("Sur telephone, ouvrez ce site dans l'application MetaMask :")} <a href={deepLink}>{t("Ouvrir dans MetaMask")}</a></p>
         )}

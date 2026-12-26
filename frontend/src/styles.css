@@ -152,7 +152,7 @@ html[lang="ar"] .top .brand,html[lang="ar"] .menu a,html[lang="ar"] .top button.
 html[lang="ar"] .top select.lang{padding:.45rem .9rem .45rem 2rem}
 
 /* Responsive */
-@media (max-width:960px){
+@media (max-width:1180px){
   .top button.burger{display:inline-flex}
   .menu{display:none;position:absolute;top:100%;inset-inline:0;flex-direction:column;align-items:stretch;gap:.25rem;margin:0;padding:.75rem 1rem 1rem;background:var(--nav-bg);border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(0,0,0,.12)}
   .menu.open{display:flex}
@@ -185,3 +185,22 @@ html[lang="ar"] .top select.lang{padding:.45rem .9rem .45rem 2rem}
 .pf .acts{display:flex;gap:.4rem;flex-wrap:wrap}
 .pf .why{display:block;margin-top:.15rem;font-size:.72rem;font-weight:400;color:var(--muted);max-width:18ch}
 @media (max-width:640px){.pf .cols2{grid-template-columns:1fr}}
+
+/* Styles pour la page de verification */
+.verdict.expired{border-inline-start-color:var(--warn)}.verdict.expired h1{color:var(--warn)}
+.lead.small{font-size:.8rem;margin:.75rem 0 0}
+.vactions{display:flex;gap:.6rem;flex-wrap:wrap}
+.vactions button{margin-top:1rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.9rem;margin:0 0 1.5rem}
+.stats div{padding:1rem;border:1px solid var(--line);border-radius:12px;background:var(--tint)}
+.stats b{display:block;font-size:1.8rem;line-height:1.1;color:var(--cyan)}
+.stats span{font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bars{display:grid;gap:.6rem;margin:.75rem 0}
+.bar-row{display:grid;grid-template-columns:7rem minmax(0,1fr) 4rem;gap:.75rem;align-items:center;font-size:.8rem}
+.bar-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-row>b{text-align:end;font-weight:500}
+.bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin:2px 0}
+.bar i{display:block;height:100%;background:var(--cyan);border-radius:999px;min-width:2px}
+.bar.rev i{background:var(--bad)}
+video.scanner{display:block;width:100%;max-width:420px;margin:1rem 0;border-radius:12px;background:#000}
+@media (max-width:1180px){.bar-row{grid-template-columns:5rem minmax(0,1fr) 3.5rem}}

@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/access/AccessControl.sol";
+import "@openzeppelin/contracts/access/extensions/AccessControlEnumerable.sol";
 
 /// @title DiplomaRegistry - registre d'attestations (aucune donnee personnelle on-chain)
-contract DiplomaRegistry is AccessControl {
+contract DiplomaRegistry is AccessControlEnumerable {
     bytes32 public constant ISSUER_ROLE = keccak256("ISSUER_ROLE");
     uint256 public constant MAX_BATCH = 50;
     uint256 public constant MAX_REASON = 200;
+
+    uint256 public totalIssued;
+    uint256 public totalRevoked;
+    uint256 public totalReplaced;
 
     struct Diploma {
         address issuer;
@@ -73,6 +77,7 @@ contract DiplomaRegistry is AccessControl {
         _checkReason(reason);
         d.revoked = true;
         d.reason = reason;
+        ++totalRevoked;
         emit DiplomaRevoked(hash, msg.sender, reason);
     }
 
@@ -91,9 +96,11 @@ contract DiplomaRegistry is AccessControl {
         if (!o.revoked) {
             o.revoked = true;
             o.reason = reason;
+            ++totalRevoked;
             emit DiplomaRevoked(oldHash, msg.sender, reason);
         }
         o.replacedBy = newHash;
+        ++totalReplaced;
         _store(newHash, o.refKey, cid);
         emit DiplomaReplaced(oldHash, newHash, msg.sender, reason);
     }
@@ -132,6 +139,7 @@ contract DiplomaRegistry is AccessControl {
         _store(hash, refKey, cid);
     }
 
+    /// @dev Point unique d'ecriture d'une attestation : le compteur est incremente ici
     function _store(bytes32 hash, bytes32 refKey, string calldata cid) internal {
         Diploma storage d = diplomas[hash];
         d.issuer = msg.sender;
@@ -139,6 +147,7 @@ contract DiplomaRegistry is AccessControl {
         d.cid = cid;
         d.refKey = refKey;
         refToHash[refKey] = hash;
+        ++totalIssued;
         emit DiplomaIssued(hash, msg.sender, cid);
     }
 

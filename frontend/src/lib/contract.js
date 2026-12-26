@@ -26,6 +26,16 @@ export const ABI = [
   "error ReasonRequired()",
   "error ReasonTooLong()",
   "error AlreadyReplaced()",
+  "function totalIssued() view returns (uint256)",
+  "function totalRevoked() view returns (uint256)",
+  "function totalReplaced() view returns (uint256)",
+  "function getRoleMemberCount(bytes32 role) view returns (uint256)",
+  "function getRoleMember(bytes32 role, uint256 index) view returns (address)",
+  "function grantRole(bytes32 role, address account)",
+  "function revokeRole(bytes32 role, address account)",
+  "event DiplomaIssued(bytes32 indexed hash, address indexed issuer, string cid)",
+  "event DiplomaRevoked(bytes32 indexed hash, address indexed by, string reason)",
+  "event DiplomaReplaced(bytes32 indexed oldHash, bytes32 indexed newHash, address indexed by, string reason)",
 ];
 const RPC = import.meta.env.VITE_SEPOLIA_RPC || "https://ethereum-sepolia-rpc.publicnode.com";
 export const SEPOLIA_ID = 11155111n;
@@ -48,11 +58,12 @@ export async function writeContract() {
 
 // Hash = keccak256(donnees canoniques + sel). Le sel reste dans le QR/lien, jamais on-chain.
 export const newSalt = () => hexlify(randomBytes(16));
+
 export const canonical = (d) => {
   const base = [d.name, d.program, d.degree, d.date];
-  // Nouveaux champs : ajoutes seulement s'ils existent (compatible avec les anciens liens)
   const extra = d.email || d.ref || d.title ? [(d.email || "").toLowerCase(), d.ref, d.title] : [];
-  return [...base, ...extra].map((s) => (s || "").trim()).join("|");
+  const tail = d.expires ? [d.expires] : [];
+  return [...base, ...extra, ...tail].map((s) => (s || "").trim()).join("|");
 };
 export const computeHash = (d, salt) => keccak256(toUtf8Bytes(canonical(d) + "|" + salt));
 
@@ -154,4 +165,26 @@ async function writeSigner() {
   const { chainId } = await provider.getNetwork();
   if (chainId !== SEPOLIA_ID) await provider.send("wallet_switchEthereumChain", [{ chainId: "0xaa36a7" }]);
   return new BrowserProvider(window.ethereum).getSigner();
+}
+
+export const INSTITUTION = import.meta.env.VITE_INSTITUTION_NAME || "Attestia";
+export const DEPLOY = { address: deployment.address, block: deployment.block || 0 };
+
+const LOGS_RPC = import.meta.env.VITE_LOGS_RPC || "https://ethereum-sepolia-rpc.publicnode.com";
+export const logsContract = () =>
+  new Contract(deployment.address, ABI, new JsonRpcProvider(LOGS_RPC, 11155111, { staticNetwork: true }));
+
+// Telecharge le document chiffre depuis IPFS et le dechiffre (cle contenue dans le lien du QR)
+export async function fetchDecrypt(cid, keyHex) {
+  let buf = null;
+  for (const gw of ["https://gateway.pinata.cloud/ipfs/", "https://ipfs.io/ipfs/"]) {
+    try {
+      const r = await fetch(gw + cid);
+      if (r.ok) { buf = new Uint8Array(await r.arrayBuffer()); break; }
+    } catch { /* passerelle suivante */ }
+  }
+  if (!buf) throw new Error("ipfs");
+  const key = await crypto.subtle.importKey("raw", getBytes(keyHex), "AES-GCM", false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
+  return new Blob([pt], { type: "application/pdf" });
 }

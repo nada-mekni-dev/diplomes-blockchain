@@ -7,6 +7,9 @@ import Login from "./pages/Login.jsx";
 import Verify from "./pages/Verify.jsx";
 import { LANGS, getLang, setLang, t } from "./lib/i18n.js";
 import { getTheme, setTheme } from "./lib/theme.js";
+import Check from "./pages/Check.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+import Roles from "./pages/Roles.jsx";
 
 const KEY = "attestia-session";
 const TTL = 30 * 60 * 1000;
@@ -75,6 +78,9 @@ export default function App() {
             <NavLink to="/" end onClick={() => setResetKey((k) => k + 1)}>{t("Espace etablissement")}</NavLink>
             <NavLink to="/lot">{t("Emission en lot")}</NavLink>
             <NavLink to="/historique">{t("Historique")}</NavLink>
+            <NavLink to="/tableau">{t("Tableau de bord")}</NavLink>
+            {session.role === "Administrateur" && <NavLink to="/roles">{t("Roles")}</NavLink>}
+            <NavLink to="/controle">{t("Verifier une attestation")}</NavLink>
             <span className="who" title={session.address}>
               <i aria-hidden="true" />
               {t(session.role)} · <bdi dir="ltr">{short}</bdi>
@@ -117,6 +123,9 @@ export default function App() {
           <Route path="/lot" element={session ? <Batch address={session.address} /> : <Navigate to="/" replace />} />
           <Route path="/historique" element={session ? <History address={session.address} role={session.role} /> : <Navigate to="/" replace />} />
           <Route path="/verifier" element={<Verify />} />
+          <Route path="/tableau" element={session ? <Dashboard address={session.address} /> : <Navigate to="/" replace />} />
+          <Route path="/roles" element={session ? <Roles address={session.address} role={session.role} /> : <Navigate to="/" replace />} />
+          <Route path="/controle" element={<Check />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

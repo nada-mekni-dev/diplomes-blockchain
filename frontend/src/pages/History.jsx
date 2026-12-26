@@ -3,7 +3,7 @@ import { ZeroHash } from "ethers";
 import { QRCodeCanvas } from "qrcode.react";
 import { readContract, writeContract, readableError, newSalt, computeHash, sealLink } from "../lib/contract.js";
 import { loadJournal, addJournal, clearJournal } from "../lib/journal.js";
-import { isEmail, sendQrMail } from "../lib/mail.js";
+import { isEmail, sendQrMail, sendRevokeMail } from "../lib/mail.js";
 import { t, locale } from "../lib/i18n.js";
 import Card from "../components/Card.jsx";
 
@@ -13,7 +13,7 @@ const CLS = { valid: "ok", revoked: "warn", replaced: "warn" };
 const DEG = ["Licence", "Ingénierie"];
 
 const toForm = (e) => ({
-  name: e.name || "", email: e.email || "", ref: e.ref || "", program: e.program || "",
+  name: e.name || "", email: e.email || "", ref: e.ref || "", program: e.program || "", expires: e.expires || "",
   title: e.title || "", date: e.date || "",
   degreeType: !e.degree ? "Licence" : DEG.includes(e.degree) ? e.degree : "Autre",
   otherDegree: e.degree && !DEG.includes(e.degree) ? e.degree : "",
@@ -64,7 +64,15 @@ export default function History({ address, role }) {
     try {
       const c = await writeContract();
       await (await c.revoke(hash, why.trim())).wait();
-      setMsg({ s: "ok", m: t("Attestation revoquee.") });
+      const entry = list.find((x) => x.hash === hash);
+      let note = "";
+      if (entry?.email) {
+        try {
+          await sendRevokeMail({ to: entry.email, name: entry.name, ref: entry.ref, reason: why.trim() });
+          note = ` ${t("E-mail d'information envoye a l'etudiant.")}`;
+        } catch { note = ` ${t("L'e-mail d'information n'a pas pu etre envoye.")}`; }
+      }
+      setMsg({ s: "ok", m: t("Attestation revoquee.") + note });
       setAction(null); setReason(""); setManual(""); setManualReason("");
       refresh(list);
     } catch (err) {
@@ -88,7 +96,7 @@ export default function History({ address, role }) {
     if (!reason.trim()) return setMsg({ s: "err", m: t("Motif obligatoire.") });
     if (!isEmail(fix.email)) return setMsg({ s: "err", m: t("Adresse e-mail invalide (exemple : nom@domaine.com).") });
     const degree = fix.degreeType === "Autre" ? fix.otherDegree.trim() : fix.degreeType;
-    const data = { name: fix.name, email: fix.email, ref: fix.ref, program: fix.program, title: fix.title, degree, date: fix.date };
+    const data = { name: fix.name, email: fix.email, ref: fix.ref, program: fix.program, title: fix.title, degree, date: fix.date, expires: fix.expires };
     setBusy(true);
     try {
       const c = await writeContract();
@@ -96,8 +104,8 @@ export default function History({ address, role }) {
       const hash = computeHash(data, salt);
       const tx = await c.replace(action.entry.hash, hash, reason.trim(), "");
       await tx.wait();
-      addJournal(address, [{ hash, ref: data.ref, name: data.name, email: data.email, program: data.program, degree, title: data.title, date: data.date, tx: tx.hash, at: Date.now() }]);
-      const token = await sealLink({ n: data.name, e: data.email, r: data.ref, p: data.program, h: data.title, d: degree, t: data.date, s: salt, k: "" });
+      addJournal(address, [{ hash, ref: data.ref, name: data.name, email: data.email, program: data.program, degree, title: data.title, date: data.date, tx: tx.hash, at: Date.now(), expires: data.expires }]);
+      const token = await sealLink({ n: data.name, e: data.email, r: data.ref, p: data.program, h: data.title, d: degree, t: data.date, s: salt, k: "", x: data.expires });
       const url = `${location.origin}${location.pathname}#/verifier?c=${token}`;
       setList(loadJournal(address));
       setFixed({ url, hash, tx: tx.hash, mail: { s: "busy", m: t("Envoi de l'e-mail...") } });
@@ -184,6 +192,7 @@ export default function History({ address, role }) {
               )}
               <label>{t("Titre du diplome")}<input required value={fix.title} onChange={setF("title")} /></label>
               <label>{t("Date d'obtention")}<input required type="date" value={fix.date} onChange={setF("date")} /></label>
+              <label>{t("Date d'expiration (facultatif)")}<input type="date" value={fix.expires} onChange={setF("expires")} /></label>
             </div>
             <label>{t("Motif (obligatoire)")}
               <input required maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />

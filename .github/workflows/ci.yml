@@ -36,6 +36,10 @@ jobs:
           VITE_EMAILJS_SERVICE: ${{ secrets.VITE_EMAILJS_SERVICE }}
           VITE_EMAILJS_TEMPLATE: ${{ secrets.VITE_EMAILJS_TEMPLATE }}
           VITE_EMAILJS_KEY: ${{ secrets.VITE_EMAILJS_KEY }}
+          VITE_INSTITUTION_NAME: ${{ secrets.VITE_INSTITUTION_NAME }}
+          VITE_EMAILJS_TEMPLATE_REVOKE: ${{ secrets.VITE_EMAILJS_TEMPLATE_REVOKE }}
+          VITE_PINATA_JWT: ${{ secrets.VITE_PINATA_JWT }}
+          VITE_LOGS_RPC: ${{ secrets.VITE_LOGS_RPC }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: frontend/dist }
 

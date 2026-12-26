@@ -28,3 +28,9 @@ export function suggestDomain(email) {
   const best = DOMAINS.find((d) => lev(domain, d) <= 2);
   return best ? `${user}@${best}` : null;
 }
+
+export async function sendRevokeMail({ to, name, ref, reason }) {
+  const { VITE_EMAILJS_SERVICE: service, VITE_EMAILJS_TEMPLATE_REVOKE: template, VITE_EMAILJS_KEY: key } = import.meta.env;
+  if (!service || !template || !key) throw new Error("Modele e-mail de revocation non configure.");
+  await emailjs.send(service, template, { to_email: to.trim(), to_name: name, ref, reason }, { publicKey: key });
+}

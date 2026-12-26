@@ -122,4 +122,22 @@ describe("DiplomaRegistry", () => {
     await c.replace(h, H("n"), "Correction", "");
     await expect(c.replace(h, H("n2"), "Encore", "")).to.be.revertedWithCustomError(c, "AlreadyReplaced");
   });
+
+    it("compteurs et liste des emetteurs", async () => {
+    await c.issue(h, rk, "");
+    await c.revoke(h, "x");
+    expect(await c.totalIssued()).to.equal(1n);
+    expect(await c.totalRevoked()).to.equal(1n);
+    const role = await c.ISSUER_ROLE();
+    await c.grantRole(role, issuer.address);
+    expect(await c.getRoleMemberCount(role)).to.equal(2n);
+    expect(await c.getRoleMember(role, 1)).to.equal(issuer.address);
+  });
+  it("compteur de remplacements", async () => {
+    await c.issue(h, rk, "");
+    await c.replace(h, H("n"), "Correction", "");
+    expect(await c.totalIssued()).to.equal(2n);
+    expect(await c.totalRevoked()).to.equal(1n);
+    expect(await c.totalReplaced()).to.equal(1n);
+  });
 });
