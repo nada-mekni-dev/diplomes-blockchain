@@ -16,7 +16,6 @@ export default function Issue({ address }) {
   const [file, setFile] = useState(null);
   const [state, setState] = useState({ s: "idle" });
   const [result, setResult] = useState(null);
-  const [revokeHash, setRevokeHash] = useState("");
   const [refMsg, setRefMsg] = useState("");
   const [emailErr, setEmailErr] = useState("");
   const [suggest, setSuggest] = useState("");
@@ -97,17 +96,6 @@ export default function Issue({ address }) {
     }
   }
 
-  async function revoke() {
-    try {
-      setState({ s: "busy", m: t("Revocation en cours...") });
-      const c = await writeContract();
-      await (await c.revoke(revokeHash.trim())).wait();
-      setState({ s: "ok", m: t("Attestation revoquee.") });
-    } catch (err) {
-      setState({ s: "err", m: readableError(err) });
-    }
-  }
-
   const download = () => {
     const a = document.createElement("a");
     a.href = document.getElementById("qr").toDataURL("image/png");
@@ -121,7 +109,7 @@ export default function Issue({ address }) {
   };
 
   return (
-    <div className="grid">
+    <div className={result ? "grid" : "wide"}>
       <section className="panel">
         <h1>{t("Emettre une attestation")}</h1>
         {noWallet && (
@@ -132,7 +120,7 @@ export default function Issue({ address }) {
         <p className="lead">
           {t("Reserve aux comptes disposant du role emetteur. Les informations ne quittent pas votre navigateur : seule leur empreinte est publiee.")}
         </p>
-        <form onSubmit={submit}>
+        <form onSubmit={submit} className="cols">
           <label>{t("Nom complet")}
             <input required value={f.name} onChange={set("name")} /></label>
 
@@ -189,27 +177,18 @@ export default function Issue({ address }) {
         {state.m && <p className={`msg ${state.s}`}>{state.m}</p>}
       </section>
 
-      <section className="panel">
-        {result ? (
-          <>
-            <h2>{t("Attestation emise")}</h2>
-            <div className="qr"><QRCodeCanvas id="qr" value={result.url} size={220} includeMargin /></div>
-            <button onClick={download}>{t("Telecharger le QR code")}</button>
-            <button onClick={reset}>{t("Nouvelle attestation")}</button>
-            {mail && <p className={`msg ${mail.s}`} role="alert">{mail.m}</p>}
-            {mail?.s === "err" && <button onClick={() => deliver(result.url, f.email, f.name)}>{t("Reessayer l'envoi")}</button>}
-            <p className="mono">{t("Empreinte :")} {result.hash}</p>
-            <a href={`https://sepolia.etherscan.io/tx/${result.tx}`} target="_blank" rel="noreferrer">{t("Voir la transaction")}</a>
-          </>
-        ) : (
-          <>
-            <h2>{t("Revoquer une attestation")}</h2>
-            <p className="lead">{t("Collez l'empreinte de l'attestation a invalider.")}</p>
-            <input dir="ltr" placeholder="0x..." value={revokeHash} onChange={(e) => setRevokeHash(e.target.value)} />
-            <button className="danger" onClick={revoke} disabled={!revokeHash}>{t("Revoquer")}</button>
-          </>
-        )}
-      </section>
+      {result && (
+        <section className="panel">
+          <h2>{t("Attestation emise")}</h2>
+          <div className="qr"><QRCodeCanvas id="qr" value={result.url} size={220} includeMargin /></div>
+          <button onClick={download}>{t("Telecharger le QR code")}</button>
+          <button onClick={reset}>{t("Nouvelle attestation")}</button>
+          {mail && <p className={`msg ${mail.s}`} role="alert">{mail.m}</p>}
+          {mail?.s === "err" && <button onClick={() => deliver(result.url, f.email, f.name)}>{t("Reessayer l'envoi")}</button>}
+          <p className="mono">{t("Empreinte :")} {result.hash}</p>
+          <a href={`https://sepolia.etherscan.io/tx/${result.tx}`} target="_blank" rel="noreferrer">{t("Voir la transaction")}</a>
+        </section>
+      )}
     </div>
   );
 }

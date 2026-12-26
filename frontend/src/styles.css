@@ -52,3 +52,9 @@ th,td{padding:.5rem .6rem;border-bottom:1px solid var(--line);text-align:start;f
 button.small{padding:.3rem .7rem;font-size:.85rem;margin:0}
 .hash{font-family:ui-monospace,monospace;font-size:.8rem;direction:ltr;unicode-bidi:plaintext}
 .warn{color:var(--warn);font-weight:500}
+.wide{max-width:100%}
+.wide .panel{padding:2rem clamp(1.25rem,4vw,2.5rem)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 1.5rem}
+.cols .full{grid-column:1/-1}
+.cols button.full{justify-self:start}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
