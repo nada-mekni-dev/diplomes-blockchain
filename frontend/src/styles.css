@@ -135,3 +135,39 @@ html[lang="ar"] .card-main h1,html[lang="ar"] .uform label,html[lang="ar"] .ufor
 .pf a{color:var(--cyan);font-weight:500}
 html[lang="ar"] .pf label,html[lang="ar"] .pf h2,html[lang="ar"] .pf th,html[lang="ar"] .pf button{letter-spacing:0}
 @media (max-width:640px){.pf button{width:100%;margin-inline-end:0}.pf button.small,.pf button.link{width:auto}}
+
+/* Barre de navigation */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem clamp(1rem,4vw,2.5rem);background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 12px rgba(20,33,61,.05)}
+.top .brand{display:flex;align-items:center;gap:.65rem;color:var(--navy);text-decoration:none;font:300 1.3rem/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;margin:0}
+.top .brand:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:8px}
+
+.menu{display:flex;align-items:center;gap:.3rem;margin-inline-start:auto}
+.menu a{padding:.5rem .9rem;border-radius:999px;color:var(--navy);font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;opacity:1;margin:0;white-space:nowrap}
+.menu a:hover{background:#f0fafc;color:var(--cyan);text-decoration:none}
+.menu a.active{background:#e3f6f9;color:var(--cyan);text-decoration:none}
+.menu a:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+
+.who{display:inline-flex;align-items:center;gap:.45rem;margin-inline-start:.6rem;padding:.4rem .9rem;border:1px solid var(--line);border-radius:999px;background:#f6f8fb;color:var(--navy);font-size:.78rem;font-weight:500;white-space:nowrap}
+.who i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+
+.top button.out{margin:0 0 0 .5rem;padding:.5rem 1.1rem;border:1.5px solid var(--navy);border-radius:999px;background:transparent;color:var(--navy);font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.top button.out:hover{background:var(--navy);color:#fff}
+
+.top .right{display:flex;align-items:center;gap:.6rem}
+.top select.lang{width:auto;margin:0;padding:.45rem 2rem .45rem .9rem;border:1.5px solid var(--line);border-radius:999px;background-color:#fff;color:var(--navy);font-size:.82rem;font-weight:500}
+.top select.lang:hover{border-color:var(--cyan)}
+
+.top button.burger{display:none;margin:0;padding:.45rem;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);line-height:0}
+
+html[lang="ar"] .top .brand,html[lang="ar"] .menu a,html[lang="ar"] .top button.out{letter-spacing:0}
+html[lang="ar"] .top select.lang{padding:.45rem .9rem .45rem 2rem}
+
+@media (max-width:960px){
+  .top button.burger{display:inline-flex}
+  .menu{display:none;position:absolute;top:100%;inset-inline:0;flex-direction:column;align-items:stretch;gap:.25rem;margin:0;padding:.75rem 1rem 1rem;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(20,33,61,.08)}
+  .menu.open{display:flex}
+  .menu a{padding:.8rem 1rem;border-radius:12px}
+  .who{margin:.4rem 0 0;justify-content:center}
+  .top button.out{margin:.4rem 0 0;padding:.75rem 1rem}
+}
+@media (max-width:420px){.top .brand span{display:none}}
