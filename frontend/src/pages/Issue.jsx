@@ -5,11 +5,12 @@ import {
 } from "../lib/contract.js";
 import { isEmail, sendQrMail, suggestDomain } from "../lib/mail.js";
 import { t } from "../lib/i18n.js";
+import { addJournal } from "../lib/journal.js";
 
 const empty = { name: "", email: "", ref: "", program: "", title: "", degreeType: "Licence", otherDegree: "", date: "" };
 const EMAIL_ERR = "Adresse e-mail invalide (exemple : nom@domaine.com).";
 
-export default function Issue() {
+export default function Issue({ address }) {
   const [f, setF] = useState(empty);
   const [confirm, setConfirm] = useState("");
   const [file, setFile] = useState(null);
@@ -82,6 +83,7 @@ export default function Issue() {
       setState({ s: "busy", m: t("Confirmez la transaction dans MetaMask...") });
       const tx = await c.issue(hash, refKeyOf(f.ref), cid);
       await tx.wait();
+      addJournal(address, [{ hash, ref: data.ref, name: data.name, title: data.title, date: data.date, tx: tx.hash, at: Date.now() }]);
       const token = await sealLink({
         n: data.name, e: data.email, r: data.ref, p: data.program,
         h: data.title, d: data.degree, t: data.date, s: salt, k: keyHex,

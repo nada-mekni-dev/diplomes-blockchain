@@ -110,6 +110,25 @@ const D = {
   "Titre": ["Title", "العنوان"],
   "Date": ["Date", "التاريخ"],
   "Emise le": ["Issued on", "تاريخ الإصدار"],
+  // Historique
+  "Historique": ["History", "السجل"],
+  "Attestations emises depuis ce navigateur avec ce compte. Le statut est lu en direct sur la blockchain. Une revocation est definitive.": ["Attestations issued from this browser with this account. The status is read live from the blockchain. A revocation is final.", "الشهادات الصادرة من هذا المتصفح بهذا الحساب. تُقرأ الحالة مباشرة من البلوكشين. الإلغاء نهائي."],
+  "Rechercher (nom, reference, empreinte)": ["Search (name, reference, fingerprint)", "بحث (الاسم، المرجع، البصمة)"],
+  "Actualiser": ["Refresh", "تحديث"],
+  "Aucune attestation enregistree dans ce navigateur.": ["No attestation recorded in this browser.", "لا توجد شهادات مسجَّلة في هذا المتصفح."],
+  "Empreinte": ["Fingerprint", "البصمة"],
+  "Copier": ["Copy", "نسخ"],
+  "Copie !": ["Copied!", "تم النسخ!"],
+  "Revoquee": ["Revoked", "ملغاة"],
+  "Inconnue": ["Unknown", "غير معروفة"],
+  "Lecture impossible": ["Read failed", "تعذّرت القراءة"],
+  "Confirmer la revocation": ["Confirm revocation", "تأكيد الإلغاء"],
+  "Annuler": ["Cancel", "إلغاء الأمر"],
+  "Confirmer": ["Confirm", "تأكيد"],
+  "Revoquer par empreinte": ["Revoke by fingerprint", "إلغاء حسب البصمة"],
+  "Pour une attestation absente de la liste (emise depuis un autre navigateur ou avant cette mise a jour).": ["For an attestation missing from the list (issued from another browser or before this update).", "لشهادة غير موجودة في القائمة (صادرة من متصفح آخر أو قبل هذا التحديث)."],
+  "Empreinte invalide.": ["Invalid fingerprint.", "بصمة غير صالحة."],
+  "Vider l'historique": ["Clear history", "مسح السجل"],
 };
 
 let lang = "fr";

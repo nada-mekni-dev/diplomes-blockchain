@@ -47,3 +47,8 @@ table{width:100%;border-collapse:collapse}
 th,td{padding:.5rem .6rem;border-bottom:1px solid var(--line);text-align:start;font-size:.9rem}
 .ok{color:var(--ok);font-weight:500}.bad{color:var(--bad);font-weight:500}
 @media (max-width:640px){.top .right{flex-wrap:wrap}}
+.toolbar{display:flex;gap:.75rem;align-items:center;margin:1rem 0}
+.toolbar input{margin:0}
+button.small{padding:.3rem .7rem;font-size:.85rem;margin:0}
+.hash{font-family:ui-monospace,monospace;font-size:.8rem;direction:ltr;unicode-bidi:plaintext}
+.warn{color:var(--warn);font-weight:500}

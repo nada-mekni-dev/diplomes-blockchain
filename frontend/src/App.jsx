@@ -5,6 +5,7 @@ import Issue from "./pages/Issue.jsx";
 import Login from "./pages/Login.jsx";
 import Verify from "./pages/Verify.jsx";
 import { LANGS, getLang, setLang, t } from "./lib/i18n.js";
+import History from "./pages/History.jsx";
 
 const KEY = "attestia-session";
 const TTL = 30 * 60 * 1000;
@@ -51,6 +52,7 @@ export default function App() {
             <nav>
               <NavLink to="/" onClick={() => setResetKey((k) => k + 1)}>{t("Espace etablissement")}</NavLink>
               <NavLink to="/lot">{t("Emission en lot")}</NavLink>
+              <NavLink to="/historique">{t("Historique")}</NavLink>
               <span className="chip" title={session.address}>{t(session.role)} · {short}</span>
               <button className="ghost" onClick={logout}>{t("Deconnexion")}</button>
             </nav>
@@ -62,8 +64,9 @@ export default function App() {
       </header>
       <main>
         <Routes>
-          <Route path="/" element={session ? <Issue key={resetKey} /> : <Login onLogin={login} />} />
-          <Route path="/lot" element={session ? <Batch /> : <Navigate to="/" replace />} />
+          <Route path="/" element={session ? <Issue key={resetKey} address={session.address} /> : <Login onLogin={login} />} />
+          <Route path="/lot" element={session ? <Batch address={session.address} /> : <Navigate to="/" replace />} />
+          <Route path="/historique" element={session ? <History address={session.address} /> : <Navigate to="/" replace />} />
           <Route path="/verifier" element={<Verify />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

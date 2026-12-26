@@ -3,6 +3,7 @@ import { writeContract, readContract, newSalt, computeHash, sealLink, readableEr
 import { isEmail, sendQrMail } from "../lib/mail.js";
 import { parseCSV } from "../lib/csv.js";
 import { t } from "../lib/i18n.js";
+import { addJournal } from "../lib/journal.js";
 
 const MAX = 50;
 const COLS = ["nom", "email", "reference", "filiere", "diplome", "titre", "date"];
@@ -22,7 +23,7 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-export default function Batch() {
+export default function Batch({ address }) {
   const [rows, setRows] = useState(null);
   const [fileErr, setFileErr] = useState("");
   const [state, setState] = useState({ s: "idle" });
@@ -82,6 +83,7 @@ export default function Batch() {
       );
       setState({ s: "busy", m: "Emission du lot en cours..." });
       await tx.wait();
+      addJournal(address, items.map((i) => ({ hash: i.hash, ref: i.d.ref, name: i.d.name, title: i.d.title, date: i.d.date, tx: tx.hash, at: Date.now() })));
       for (const i of items) {
         const token = await sealLink({
           n: i.d.name, e: i.d.email, r: i.d.ref, p: i.d.program,
