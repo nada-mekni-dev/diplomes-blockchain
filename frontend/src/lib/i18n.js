@@ -129,6 +129,9 @@ const D = {
   "Pour une attestation absente de la liste (emise depuis un autre navigateur ou avant cette mise a jour).": ["For an attestation missing from the list (issued from another browser or before this update).", "لشهادة غير موجودة في القائمة (صادرة من متصفح آخر أو قبل هذا التحديث)."],
   "Empreinte invalide.": ["Invalid fingerprint.", "بصمة غير صالحة."],
   "Vider l'historique": ["Clear history", "مسح السجل"],
+  "Connexion securisee par signature : aucun mot de passe n'est stocke.": ["Secure sign-in by signature: no password is stored.", "تسجيل دخول آمن بالتوقيع: لا تُخزَّن أي كلمة مرور."],
+  "Une seule transaction emet toutes les attestations valides du fichier.": ["A single transaction issues all valid attestations in the file.", "معاملة واحدة تُصدر كل الشهادات الصالحة في الملف."],
+  "Le statut de chaque attestation est lu en direct sur la blockchain.": ["The status of each attestation is read live from the blockchain.", "تُقرأ حالة كل شهادة مباشرة من البلوكشين."],
 };
 
 let lang = "fr";

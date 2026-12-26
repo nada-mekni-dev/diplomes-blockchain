@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { signIn } from "../lib/contract.js";
 import { t } from "../lib/i18n.js";
+import Card from "../components/Card.jsx";
 
 export default function Login({ onLogin }) {
   const [busy, setBusy] = useState(false);
@@ -25,18 +26,19 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <section className="panel narrow">
-      <h1>{t("Espace etablissement")}</h1>
-      <p className="lead">
-        {t("Acces reserve aux comptes autorises (role emetteur). Connectez votre portefeuille et signez le message de connexion : aucun mot de passe, aucun frais.")}
-      </p>
-      <button onClick={connect} disabled={busy}>
-        {busy ? t("Connexion en cours...") : t("Se connecter avec MetaMask")}
-      </button>
-      {noWallet && (
-        <p className="lead">{t("Sur telephone, ouvrez ce site dans l'application MetaMask :")} <a href={deepLink}>{t("Ouvrir dans MetaMask")}</a></p>
-      )}
-      {err && <p className="msg err" role="alert">{err}</p>}
-    </section>
+    <div className="issue login">
+      <Card title={t("Espace etablissement")} note={t("Connexion securisee par signature : aucun mot de passe n'est stocke.")}>
+        <p className="lead">
+          {t("Acces reserve aux comptes autorises (role emetteur). Connectez votre portefeuille et signez le message de connexion : aucun mot de passe, aucun frais.")}
+        </p>
+        <button onClick={connect} disabled={busy}>
+          {busy ? t("Connexion en cours...") : t("Se connecter avec MetaMask")}
+        </button>
+        {noWallet && (
+          <p className="lead">{t("Sur telephone, ouvrez ce site dans l'application MetaMask :")} <a href={deepLink}>{t("Ouvrir dans MetaMask")}</a></p>
+        )}
+        {err && <p className="msg err" role="alert">{err}</p>}
+      </Card>
+    </div>
   );
 }

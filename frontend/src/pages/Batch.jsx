@@ -4,6 +4,7 @@ import { isEmail, sendQrMail } from "../lib/mail.js";
 import { parseCSV } from "../lib/csv.js";
 import { t } from "../lib/i18n.js";
 import { addJournal } from "../lib/journal.js";
+import Card from "../components/Card.jsx";
 
 const MAX = 50;
 const COLS = ["nom", "email", "reference", "filiere", "diplome", "titre", "date"];
@@ -109,8 +110,8 @@ export default function Batch({ address }) {
   const good = rows ? rows.filter((r) => !r.error) : [];
 
   return (
-    <section className="panel">
-      <h1>{t("Emission en lot")}</h1>
+  <div className="issue">
+    <Card title={t("Emission en lot")} note={t("Une seule transaction emet toutes les attestations valides du fichier.")}>
       <p className="lead">
         {t("Importez un fichier CSV (50 lignes maximum). Colonnes : nom, email, reference, filiere, diplome, titre, date (AAAA-MM-JJ). Une seule transaction emet toutes les attestations valides.")}
       </p>
@@ -172,6 +173,7 @@ export default function Batch({ address }) {
         </>
       )}
       {state.m && <p className={`msg ${state.s}`}>{t(state.m)}</p>}
-    </section>
-  );
+    </Card>
+  </div>
+);
 }

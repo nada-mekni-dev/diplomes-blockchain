@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { readContract, writeContract, readableError } from "../lib/contract.js";
 import { loadJournal, clearJournal } from "../lib/journal.js";
 import { t, locale } from "../lib/i18n.js";
+import Card from "../components/Card.jsx";
 
 const HASH_RE = /^0x[0-9a-fA-F]{64}$/;
 const LABEL = { valid: "Valide", revoked: "Revoquee", unknown: "Inconnue", error: "Lecture impossible" };
@@ -63,8 +64,8 @@ export default function History({ address }) {
   const short = (h) => `${h.slice(0, 10)}...${h.slice(-8)}`;
 
   return (
-    <section className="panel">
-      <h1>{t("Historique")}</h1>
+  <div className="issue">
+    <Card title={t("Historique")} note={t("Le statut de chaque attestation est lu en direct sur la blockchain.")}>
       <p className="lead">
         {t("Attestations emises depuis ce navigateur avec ce compte. Le statut est lu en direct sur la blockchain. Une revocation est definitive.")}
       </p>
@@ -145,6 +146,7 @@ export default function History({ address }) {
           )}
         </p>
       )}
-    </section>
-  );
+    </Card>
+  </div>
+);
 }
