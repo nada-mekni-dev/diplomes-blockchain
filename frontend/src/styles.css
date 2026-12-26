@@ -174,3 +174,14 @@ html[lang="ar"] .top select.lang{padding:.45rem .9rem .45rem 2rem}
 }
 @media (max-width:420px){.top .brand span{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Styles pour les pages de l'emetteur */
+.pf .action-box{margin:1.25rem 0;padding:1.25rem 1.5rem;border:1px solid var(--line);border-radius:12px;background:var(--tint)}
+.pf .action-box h2{margin-top:0}
+.pf .cols2{display:grid;grid-template-columns:1fr 1fr;gap:0 1.75rem}
+.pf select{display:block;width:100%;margin-top:.2rem;padding:.55rem 0;border:0;border-bottom:1.5px solid var(--navy);border-radius:0;background:transparent;font:500 1rem Inter,system-ui,sans-serif;color:var(--navy)}
+.pf select option{background:var(--card);color:var(--ink)}
+.pf input[readonly]{opacity:.65;cursor:not-allowed}
+.pf .acts{display:flex;gap:.4rem;flex-wrap:wrap}
+.pf .why{display:block;margin-top:.15rem;font-size:.72rem;font-weight:400;color:var(--muted);max-width:18ch}
+@media (max-width:640px){.pf .cols2{grid-template-columns:1fr}}

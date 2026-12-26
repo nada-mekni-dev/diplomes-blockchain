@@ -112,7 +112,7 @@ export default function Issue({ address }) {
       setState({ s: "busy", m: t("Confirmez la transaction dans MetaMask...") });
       const tx = await c.issue(hash, refKeyOf(f.ref), cid);
       await tx.wait();
-      addJournal(address, [{ hash, ref: data.ref, name: data.name, title: data.title, date: data.date, tx: tx.hash, at: Date.now() }]);
+      addJournal(address, [{ hash, ref: data.ref, name: data.name, email: data.email, program: data.program, degree: data.degree, title: data.title, date: data.date, tx: tx.hash, at: Date.now() }]);
       const token = await sealLink({
         n: data.name, e: data.email, r: data.ref, p: data.program,
         h: data.title, d: data.degree, t: data.date, s: salt, k: keyHex,

@@ -84,7 +84,7 @@ export default function Batch({ address }) {
       );
       setState({ s: "busy", m: "Emission du lot en cours..." });
       await tx.wait();
-      addJournal(address, items.map((i) => ({ hash: i.hash, ref: i.d.ref, name: i.d.name, title: i.d.title, date: i.d.date, tx: tx.hash, at: Date.now() })));
+      addJournal(address, items.map((i) => ({ hash: i.hash, ref: i.d.ref, name: i.d.name, email: i.d.email, program: i.d.program, degree: i.d.degree, title: i.d.title, date: i.d.date, tx: tx.hash, at: Date.now() })));
       for (const i of items) {
         const token = await sealLink({
           n: i.d.name, e: i.d.email, r: i.d.ref, p: i.d.program,

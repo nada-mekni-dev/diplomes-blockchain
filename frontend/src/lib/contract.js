@@ -20,6 +20,12 @@ export const ABI = [
   "error LengthMismatch()",
   "error EmptyBatch()",
   "error BatchTooLarge()",
+  "function revoke(bytes32 hash, string reason)",
+  "function replace(bytes32 oldHash, bytes32 newHash, string reason, string cid)",
+  "function statusOf(bytes32 hash) view returns (bool exists, bool revoked, bytes32 replacedBy, string reason)",
+  "error ReasonRequired()",
+  "error ReasonTooLong()",
+  "error AlreadyReplaced()",
 ];
 const RPC = import.meta.env.VITE_SEPOLIA_RPC || "https://ethereum-sepolia-rpc.publicnode.com";
 export const SEPOLIA_ID = 11155111n;
@@ -111,6 +117,9 @@ export function readableError(err) {
     EmptyBatch: "Le lot est vide.",
     BatchTooLarge: "Maximum 50 lignes par lot.",
     LengthMismatch: "Les listes du lot sont incoherentes.",
+    ReasonRequired: "Motif obligatoire.",
+    ReasonTooLong: "Motif manquant ou trop long (200 caracteres maximum).",
+    AlreadyReplaced: "Cette attestation a deja ete remplacee.",
   };
   const k = map[err?.revert?.name];
   return k ? t(k) : err?.shortMessage || err?.message || t("Erreur inconnue.");

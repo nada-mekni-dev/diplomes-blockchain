@@ -115,7 +115,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={session ? <Issue key={resetKey} address={session.address} /> : <Login onLogin={login} />} />
           <Route path="/lot" element={session ? <Batch address={session.address} /> : <Navigate to="/" replace />} />
-          <Route path="/historique" element={session ? <History address={session.address} /> : <Navigate to="/" replace />} />
+          <Route path="/historique" element={session ? <History address={session.address} role={session.role} /> : <Navigate to="/" replace />} />
           <Route path="/verifier" element={<Verify />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

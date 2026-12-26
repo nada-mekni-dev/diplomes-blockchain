@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { readContract, computeHash, openLink } from "../lib/contract.js";
 import { t, locale } from "../lib/i18n.js";
+import { ZeroHash } from "ethers";
 
 const maskEmail = (e) => {
   const [u, d] = e.split("@");
@@ -28,9 +29,13 @@ export default function Verify() {
       try {
         const hash = computeHash(
           { name: d.n, email: d.e, ref: d.r, program: d.p, title: d.h, degree: d.d, date: d.t }, d.s);
-        const r = await readContract().verify(hash);
-        if (!cancelled) setRes({ exists: r.exists, revoked: r.revoked, issuer: r.issuer, issuedAt: Number(r.issuedAt) });
-      } catch (e) { console.error(e); if (!cancelled) setState("net"); }
+        const c = readContract();
+        const [r, s] = await Promise.all([c.verify(hash), c.statusOf(hash)]);
+        if (!cancelled) setRes({
+          exists: r.exists, revoked: r.revoked, issuer: r.issuer, issuedAt: Number(r.issuedAt),
+          reason: s.reason, replaced: s.replacedBy !== ZeroHash,
+        });
+        } catch (e) { console.error(e); if (!cancelled) setState("net"); }
     })();
     return () => { cancelled = true; };
   }, [token]);
@@ -49,7 +54,7 @@ export default function Verify() {
 
   return (
     <section className={`panel narrow verdict ${status}`}>
-      <h1>{t(label)}</h1>
+      <h1>{t(status === "revoked" && res?.replaced ? "Attestation remplacee" : label)}</h1>
       {state === "net" && <p className="msg err">{t("Impossible de joindre le reseau Sepolia. Reessayez.")}</p>}
       {state === "bad" && <p className="lead">{t("Le lien est invalide ou a ete modifie. Le document est peut-etre falsifie.")}</p>}
       {data && state === "wait" && (
@@ -65,6 +70,8 @@ export default function Verify() {
             <>
               <dt>{t("Emise le")}</dt><dd>{new Date(res.issuedAt * 1000).toLocaleDateString(locale())}</dd>
               <dt>{t("Emetteur")}</dt><dd className="mono">{res.issuer}</dd>
+              {res.revoked && res.reason && <><dt>{t("Motif")}</dt><dd>{res.reason}</dd></>}
+              {res?.replaced && <p className="lead">{t("Cette attestation a ete remplacee par une version corrigee. Demandez la nouvelle version a l'etablissement.")}</p>}
             </>
           )}
         </dl>

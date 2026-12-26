@@ -134,6 +134,21 @@ const D = {
   "Le statut de chaque attestation est lu en direct sur la blockchain.": ["The status of each attestation is read live from the blockchain.", "تُقرأ حالة كل شهادة مباشرة من البلوكشين."],
   "Passer en mode clair": ["Switch to light mode", "التبديل إلى الوضع الفاتح"],
   "Passer en mode sombre": ["Switch to dark mode", "التبديل إلى الوضع الداكن"],
+  "Motif (obligatoire)": ["Reason (required)", "السبب (إلزامي)"],
+  "Motif": ["Reason", "السبب"],
+  "Motif obligatoire.": ["Reason required.", "السبب إلزامي."],
+  "Motif manquant ou trop long (200 caracteres maximum).": ["Reason missing or too long (200 characters maximum).", "السبب مفقود أو طويل جدًا (200 حرفًا كحد أقصى)."],
+  "Le motif est public : n'y mettez aucune donnee personnelle.": ["The reason is public: do not include any personal data.", "السبب علني: لا تضع فيه أي بيانات شخصية."],
+  "Corriger": ["Correct", "تصحيح"],
+  "Corriger une attestation": ["Correct an attestation", "تصحيح شهادة"],
+  "L'ancienne attestation sera revoquee et remplacee par la version corrigee, sur la meme reference d'inscription.": ["The old attestation will be revoked and replaced by the corrected version, on the same enrollment reference.", "ستُلغى الشهادة القديمة وتُستبدل بالنسخة المصحَّحة على مرجع التسجيل نفسه."],
+  "Emettre la version corrigee": ["Issue corrected version", "إصدار النسخة المصحَّحة"],
+  "Correction enregistree. La reference est conservee.": ["Correction recorded. The reference is kept.", "تم تسجيل التصحيح. المرجع محفوظ."],
+  "Remplacee": ["Replaced", "مستبدلة"],
+  "Attestation remplacee": ["Attestation replaced", "شهادة مستبدلة"],
+  "Cette attestation a ete remplacee par une version corrigee. Demandez la nouvelle version a l'etablissement.": ["This attestation has been replaced by a corrected version. Ask the institution for the new version.", "تم استبدال هذه الشهادة بنسخة مصحَّحة. اطلب النسخة الجديدة من المؤسسة."],
+  "Cette attestation a deja ete remplacee.": ["This attestation has already been replaced.", "تم استبدال هذه الشهادة مسبقًا."],
+  "Fermer": ["Close", "إغلاق"],
 };
 
 let lang = "fr";
