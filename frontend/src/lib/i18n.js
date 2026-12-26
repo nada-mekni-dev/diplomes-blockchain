@@ -132,6 +132,8 @@ const D = {
   "Connexion securisee par signature : aucun mot de passe n'est stocke.": ["Secure sign-in by signature: no password is stored.", "تسجيل دخول آمن بالتوقيع: لا تُخزَّن أي كلمة مرور."],
   "Une seule transaction emet toutes les attestations valides du fichier.": ["A single transaction issues all valid attestations in the file.", "معاملة واحدة تُصدر كل الشهادات الصالحة في الملف."],
   "Le statut de chaque attestation est lu en direct sur la blockchain.": ["The status of each attestation is read live from the blockchain.", "تُقرأ حالة كل شهادة مباشرة من البلوكشين."],
+  "Passer en mode clair": ["Switch to light mode", "التبديل إلى الوضع الفاتح"],
+  "Passer en mode sombre": ["Switch to dark mode", "التبديل إلى الوضع الداكن"],
 };
 
 let lang = "fr";

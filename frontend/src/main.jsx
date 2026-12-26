@@ -5,4 +5,6 @@ import App from "./App.jsx";
 import "./styles.css";
 import { setLang, getLang } from "./lib/i18n.js";
 setLang(getLang());
+import { setTheme, getTheme } from "./lib/theme.js";
+setTheme(getTheme());
 createRoot(document.getElementById("root")).render(<HashRouter><App /></HashRouter>);
