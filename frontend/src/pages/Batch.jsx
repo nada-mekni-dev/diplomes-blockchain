@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { writeContract, readContract, newSalt, computeHash, sealLink, readableError, refKeyOf, INSTITUTION } from "../lib/contract.js";
+import { writeContract, readContract, newSalt, computeHash, sealLink, readableError, refKeyOf } from "../lib/contract.js";
 import { isEmail, sendQrMail } from "../lib/mail.js";
 import { parseCSV } from "../lib/csv.js";
 import { t } from "../lib/i18n.js";
 import { addJournal } from "../lib/journal.js";
 import Card from "../components/Card.jsx";
-import { makeCertificate } from "../lib/certificate.js";
 
 const MAX = 50;
 const COLS = ["nom", "email", "reference", "filiere", "diplome", "titre", "date"];
@@ -88,7 +87,6 @@ export default function Batch({ address }) {
       );
       setState({ s: "busy", m: "Emission du lot en cours..." });
       await tx.wait();
-      addJournal(address, items.map((i) => ({ hash: i.hash, ref: i.d.ref, name: i.d.name, email: i.d.email, program: i.d.program, degree: i.d.degree, title: i.d.title, date: i.d.date, tx: tx.hash, at: Date.now(), expires: i.d.expires })));
       for (const i of items) {
         const token = await sealLink({
           n: i.d.name, e: i.d.email, r: i.d.ref, p: i.d.program,
@@ -97,6 +95,7 @@ export default function Batch({ address }) {
         });
         i.url = `${location.origin}${location.pathname}#/verifier?c=${token}`;
       }
+      addJournal(address, items.map((i) => ({ hash: i.hash, ref: i.d.ref, name: i.d.name, email: i.d.email, program: i.d.program, degree: i.d.degree, title: i.d.title, date: i.d.date, expires: i.d.expires, url: i.url, tx: tx.hash, at: Date.now() })));
       setDone({ items: [...items], tx: tx.hash });
       setState({ s: "ok", m: "Attestations emises. Envoi des e-mails..." });
       for (const i of items) {
@@ -161,14 +160,12 @@ export default function Batch({ address }) {
         <>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>{t("Nom complet")}</th><th>{t("Email de l'etudiant")}</th><th>{t("Statut")}</th><th></th></tr></thead>
+              <thead><tr><th>{t("Nom complet")}</th><th>{t("Email de l'etudiant")}</th><th>{t("Statut")}</th></tr></thead>
               <tbody>
                 {done.items.map((i) => (
                   <tr key={i.hash}>
                     <td>{i.d.name}</td><td dir="ltr">{i.d.email}</td>
                     <td className={i.mail === "E-mail echoue" ? "bad" : i.mail === "E-mail envoye" ? "ok" : ""}>{t(i.mail)}</td>
-                    <td><button type="button" className="secondary small"
-                      onClick={() => makeCertificate({ institution: INSTITUTION, ...i.d, url: i.url, hash: i.hash })}>PDF</button></td>
                   </tr>
                 ))}
               </tbody>

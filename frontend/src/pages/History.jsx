@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ZeroHash } from "ethers";
 import { QRCodeCanvas } from "qrcode.react";
-import { readContract, writeContract, readableError, newSalt, computeHash, sealLink } from "../lib/contract.js";
+import { readContract, writeContract, readableError, newSalt, computeHash, sealLink, INSTITUTION } from "../lib/contract.js";
+import { makeCertificate } from "../lib/certificate.js";
 import { loadJournal, addJournal, clearJournal } from "../lib/journal.js";
 import { isEmail, sendQrMail, sendRevokeMail } from "../lib/mail.js";
 import { t, locale } from "../lib/i18n.js";
@@ -104,9 +105,9 @@ export default function History({ address, role }) {
       const hash = computeHash(data, salt);
       const tx = await c.replace(action.entry.hash, hash, reason.trim(), "");
       await tx.wait();
-      addJournal(address, [{ hash, ref: data.ref, name: data.name, email: data.email, program: data.program, degree, title: data.title, date: data.date, tx: tx.hash, at: Date.now(), expires: data.expires }]);
       const token = await sealLink({ n: data.name, e: data.email, r: data.ref, p: data.program, h: data.title, d: degree, t: data.date, s: salt, k: "", x: data.expires });
       const url = `${location.origin}${location.pathname}#/verifier?c=${token}`;
+      addJournal(address, [{ hash, ref: data.ref, name: data.name, email: data.email, program: data.program, degree, title: data.title, date: data.date, expires: data.expires, url, tx: tx.hash, at: Date.now() }]);
       setList(loadJournal(address));
       setFixed({ url, hash, tx: tx.hash, mail: { s: "busy", m: t("Envoi de l'e-mail...") } });
       setAction(null); setFix(null); setReason("");
@@ -235,6 +236,15 @@ export default function History({ address, role }) {
                       </td>
                       <td>
                         <div className="acts">
+                          {st === "valid" && e.url && (
+                            <button type="button" className="secondary small"
+                              onClick={() => makeCertificate({
+                                institution: INSTITUTION, name: e.name, program: e.program, degree: e.degree,
+                                title: e.title, date: e.date, expires: e.expires, ref: e.ref, hash: e.hash, url: e.url,
+                              })}>
+                              {t("Certificat PDF")}
+                            </button>
+                          )}
                           {st === "valid" && (
                             <button type="button" className="danger small"
                               onClick={() => { setAction({ type: "revoke", entry: e }); setReason(""); setMsg(null); setFixed(null); }}>

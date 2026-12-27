@@ -206,6 +206,7 @@ const D = {
   "L'e-mail d'information n'a pas pu etre envoye.": ["The information email could not be sent.", "تعذّر إرسال البريد الإعلامي."],
   "Telecharger le rapport d'erreurs": ["Download error report", "تنزيل تقرير الأخطاء"],
   "La verification est publique": ["Verification is public", "التحقق علني"],
+  "Certificat PDF": ["PDF certificate", "شهادة PDF"],
 };
 
 let lang = "fr";

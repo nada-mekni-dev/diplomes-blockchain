@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { ZeroHash } from "ethers";
 import { readContract, computeHash, openLink, fetchDecrypt, INSTITUTION, DEPLOY } from "../lib/contract.js";
 import { t, locale } from "../lib/i18n.js";
+import { makeCertificate } from "../lib/certificate.js";
 
 const maskEmail = (e) => { const [u, d] = e.split("@"); return `${u.slice(0, 2)}***@${d}`; };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -34,7 +35,7 @@ export default function Verify() {
         const [r, s] = await Promise.all([c.verify(hash), c.statusOf(hash)]);
         if (!cancelled) setRes({
           exists: r.exists, revoked: r.revoked, issuer: r.issuer, issuedAt: Number(r.issuedAt), cid: r.cid,
-          reason: s.reason, replaced: s.replacedBy !== ZeroHash,
+          reason: s.reason, replaced: s.replacedBy !== ZeroHash, hash,
         });
       } catch (e) { console.error(e); if (!cancelled) setState("net"); }
     })();
@@ -74,6 +75,11 @@ export default function Verify() {
       else { await navigator.clipboard.writeText(location.href); setCopied(true); setTimeout(() => setCopied(false), 1800); }
     } catch { /* partage annule */ }
   }
+  
+  const certificate = () => makeCertificate({
+    institution: INSTITUTION, name: data.n, program: data.p, degree: data.d, title: data.h,
+    date: data.t, expires: data.x, ref: data.r, hash: res.hash, url: location.href,
+  });
 
   return (
     <section className={`panel narrow verdict ${status}`}>
@@ -112,6 +118,9 @@ export default function Verify() {
 
       {res?.exists && (
         <div className="vactions">
+          {status === "valid" && (
+            <button type="button" onClick={certificate}>{t("Telecharger le certificat (PDF)")}</button>
+          )}
           {!res.revoked && res.cid && data?.k && (
             <button type="button" onClick={download} disabled={docS === "busy"}>{t("Telecharger le document")}</button>
           )}
