@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import Batch from "./pages/Batch.jsx";
 import History from "./pages/History.jsx";
 import Issue from "./pages/Issue.jsx";
@@ -80,10 +80,9 @@ export default function App() {
             <NavLink to="/historique">{t("Historique")}</NavLink>
             <NavLink to="/tableau">{t("Tableau de bord")}</NavLink>
             {session.role === "Administrateur" && <NavLink to="/roles">{t("Roles")}</NavLink>}
-            <NavLink to="/controle">{t("Verifier une attestation")}</NavLink>
             <span className="who" title={session.address}>
               <i aria-hidden="true" />
-              {t(session.role)} · <bdi dir="ltr">{short}</bdi>
+              <span className="role">{t(session.role)} · </span><bdi dir="ltr">{short}</bdi>
             </span>
             <button type="button" className="out" onClick={logout}>{t("Deconnexion")}</button>
           </nav>
@@ -129,7 +128,10 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <footer>{t("Reseau Sepolia (test). Aucune donnee personnelle n'est stockee sur la blockchain.")}</footer>
+      <footer>
+        {t("Reseau Sepolia (test). Aucune donnee personnelle n'est stockee sur la blockchain.")}
+        {" · "}<Link to="/controle">{t("Verifier une attestation")}</Link>
+      </footer>
     </>
   );
 }

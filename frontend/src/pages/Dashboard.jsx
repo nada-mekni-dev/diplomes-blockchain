@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { readContract, logsContract, DEPLOY } from "../lib/contract.js";
+import { readContract, logsContractAt, LOGS_URLS, DEPLOY } from "../lib/contract.js";
 import { loadJournal } from "../lib/journal.js";
 import { t } from "../lib/i18n.js";
 import Card from "../components/Card.jsx";
@@ -7,14 +7,42 @@ import Card from "../components/Card.jsx";
 // Lit les evenements par tranches de blocs, en reduisant la tranche si le fournisseur la refuse
 async function fetchLogs(c, filter, from, to) {
   const out = [];
-  let step = 50000, a = from, calls = 0;
-  while (a <= to) {
-    if (++calls > 300) throw new Error("trop de requetes");
+  let step = 5000;
+  for (let a = from; a <= to; ) {
     const b = Math.min(a + step - 1, to);
     try { out.push(...(await c.queryFilter(filter, a, b))); a = b + 1; }
-    catch (e) { if (step <= 10) throw e; step = Math.max(10, Math.floor(step / 5)); }
+    catch (e) { if (step <= 500) throw e; step = Math.floor(step / 5); }
   }
   return out;
+}
+
+async function readEvents() {
+  let last;
+  for (const url of LOGS_URLS) {
+    try {
+      const lc = logsContractAt(url);
+      const prov = lc.runner;
+      const latest = await prov.getBlockNumber();
+      const from = DEPLOY.block > latest ? 0 : Math.max(0, Number(DEPLOY.block) - 2000);
+      const [iss, rev] = await Promise.all([
+        fetchLogs(lc, lc.filters.DiplomaIssued(), from, latest),
+        fetchLogs(lc, lc.filters.DiplomaRevoked(), from, latest),
+      ]);
+      const blocks = [...new Set([...iss, ...rev].map((l) => l.blockNumber))];
+      const ts = {};
+      for (let k = 0; k < blocks.length; k += 10)
+        await Promise.all(blocks.slice(k, k + 10).map(async (n) => { ts[n] = (await prov.getBlock(n)).timestamp; }));
+      return {
+        issued: iss.map((l) => ts[l.blockNumber]),
+        revoked: rev.map((l) => ({ ts: ts[l.blockNumber], reason: l.args.reason })),
+        from, to: latest, via: new URL(url).host,
+      };
+    } catch (e) {
+      console.warn("Dashboard logs, noeud refuse :", url, e);
+      last = e;
+    }
+  }
+  throw last;
 }
 
 const bucket = (ts, by) => {
@@ -37,22 +65,15 @@ export default function Dashboard({ address }) {
         setTot({ issued: Number(i), revoked: Number(r), replaced: Number(p) });
       } catch { setErr(t("Impossible de joindre le reseau Sepolia. Reessayez.")); }
       try {
-        const lc = logsContract();
-        const prov = lc.runner;
-        const latest = await prov.getBlockNumber();
-        const [iss, rev] = await Promise.all([
-          fetchLogs(lc, lc.filters.DiplomaIssued(), DEPLOY.block, latest),
-          fetchLogs(lc, lc.filters.DiplomaRevoked(), DEPLOY.block, latest),
-        ]);
-        const blocks = [...new Set([...iss, ...rev].map((l) => l.blockNumber))];
-        const ts = {};
-        for (let k = 0; k < blocks.length; k += 10)
-          await Promise.all(blocks.slice(k, k + 10).map(async (n) => { ts[n] = (await prov.getBlock(n)).timestamp; }));
+        setEv(await readEvents());
+      } catch (e) {
+        console.error("Dashboard logs:", e);
         setEv({
-          issued: iss.map((l) => ts[l.blockNumber]),
-          revoked: rev.map((l) => ({ ts: ts[l.blockNumber], reason: l.args.reason })),
+          issued: loadJournal(address).map((j) => Math.floor(j.at / 1000)),
+          revoked: [], failed: true,
+          why: String(e?.shortMessage || e?.message || e).slice(0, 160),
         });
-      } catch (e) { console.error(e); setEv({ issued: [], revoked: [], failed: true }); }
+      }
     })();
   }, []);
 
@@ -72,6 +93,7 @@ export default function Dashboard({ address }) {
   }, [journal]);
   const pmax = Math.max(1, ...programs.map(([, n]) => n));
   const lastRev = ev ? [...ev.revoked].sort((a, b) => b.ts - a.ts).slice(0, 5) : [];
+  const missing = !!(tot && ev && !ev.failed && ev.issued.length < tot.issued);
 
   return (
     <div className="issue">
@@ -90,8 +112,19 @@ export default function Dashboard({ address }) {
         <button type="button" className="secondary small" onClick={() => setBy(by === "year" ? "month" : "year")}>
           {by === "year" ? t("Par mois") : t("Par annee")}
         </button>
-        {ev?.failed && <p className="msg err">{t("Historique des evenements indisponible. Definissez VITE_LOGS_RPC ou reessayez.")}</p>}
-        {ev && !ev.failed && rows.length === 0 && <p className="lead">{t("Aucune donnee.")}</p>}
+        {ev?.failed && <p className="msg err">{t("Evenements de la blockchain indisponibles : la courbe repose sur l'historique de ce navigateur (revocations non comptees).")}</p>}
+        {ev?.failed && ev.why && <p className="lead small" dir="ltr">{ev.why}</p>}
+        {ev && rows.length === 0 && <p className="lead">{t("Aucune donnee.")}</p>}        
+        {ev && !ev.failed && tot && (
+          <p className={missing ? "msg err" : "lead small"} dir="ltr">
+            {t("Evenements lus :")} {ev.issued.length} / {tot.issued} ({t("blocs")} {ev.from} → {ev.to}) · {ev.via}
+          </p>
+      )}
+        {missing && (
+          <p className="lead small">
+            {t("Il manque des evenements : verifiez le champ « block » de deployment.json (il doit etre inferieur ou egal au bloc de creation du contrat) ou definissez VITE_LOGS_RPC.")}
+          </p>
+        )}
         <div className="bars">
           {rows.map(([k, [a, r]]) => (
             <div className="bar-row" key={k}>

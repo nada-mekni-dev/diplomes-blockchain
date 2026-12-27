@@ -29,9 +29,9 @@ export function Scene() {
   );
 }
 
-export default function Card({ title, note, children }) {
+export default function Card({ title, note, full, children }) {
   return (
-    <section className="card">
+    <section className={full ? "card full" : "card"}>
       <aside className="card-side">
         <Avatar />
         <p>{note}</p>

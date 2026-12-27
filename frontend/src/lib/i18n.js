@@ -207,6 +207,10 @@ const D = {
   "Telecharger le rapport d'erreurs": ["Download error report", "تنزيل تقرير الأخطاء"],
   "La verification est publique": ["Verification is public", "التحقق علني"],
   "Certificat PDF": ["PDF certificate", "شهادة PDF"],
+  "Evenements de la blockchain indisponibles : la courbe repose sur l'historique de ce navigateur (revocations non comptees).": ["Blockchain events unavailable: the chart is based on this browser's history (revocations not counted).", "أحداث البلوكشين غير متاحة: يعتمد المنحنى على سجل هذا المتصفح (دون احتساب الإلغاءات)."],
+  "Evenements lus :": ["Events read:", "الأحداث المقروءة:"],
+  "blocs": ["blocks", "الكتل"],
+  "Il manque des evenements : verifiez le champ « block » de deployment.json (il doit etre inferieur ou egal au bloc de creation du contrat) ou definissez VITE_LOGS_RPC.": ["Some events are missing: check the \"block\" field in deployment.json (it must be less than or equal to the contract creation block) or set VITE_LOGS_RPC.", "بعض الأحداث مفقودة: تحقق من الحقل \"block\" في deployment.json (يجب أن يكون أقل من أو يساوي كتلة إنشاء العقد) أو حدّد VITE_LOGS_RPC."],
 };
 
 let lang = "fr";

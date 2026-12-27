@@ -30,7 +30,7 @@ svg [fill="#14213d"]{fill:var(--illu-line)}
 svg [fill="#fff"]{fill:var(--illu-paper)}
 
 /* Mise en page */
-main{max-width:1000px;margin:2rem auto;padding:0 1rem;min-height:70vh}
+main{max-width:1320px;margin:2rem auto;padding:0 1rem;min-height:70vh}
 .grid{display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.75rem}
 .narrow{max-width:620px;margin:0 auto}
@@ -129,10 +129,10 @@ th,td{padding:.5rem .6rem;border-bottom:1px solid var(--line);text-align:start;f
 .top .brand{display:flex;align-items:center;gap:.65rem;color:var(--navy);text-decoration:none;font:300 1.3rem/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;margin:0}
 .top .brand:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:8px}
 .menu{display:flex;align-items:center;gap:.3rem;margin-inline-start:auto}
-.menu a{padding:.5rem .9rem;border-radius:999px;color:var(--navy);font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;margin:0;white-space:nowrap}
+.menu a{padding:.5rem .65rem;border-radius:999px;color:var(--navy);font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;margin:0;white-space:nowrap}
 .menu a:hover{background:var(--tint);color:var(--cyan)}
 .menu a.active{background:var(--tint2);color:var(--cyan)}
-.who{display:inline-flex;align-items:center;gap:.45rem;margin-inline-start:.6rem;padding:.4rem .9rem;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--navy);font-size:.78rem;font-weight:500;white-space:nowrap}
+.who{display:inline-flex;align-items:center;gap:.4rem;margin-inline-start:.4rem;padding:.35rem .75rem;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--navy);font-size:.75rem;font-weight:500;white-space:nowrap}
 .who i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .top button.out{margin:0 0 0 .5rem;padding:.5rem 1.1rem;border:1.5px solid var(--navy);border-radius:999px;background:transparent;color:var(--navy);font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .top button.out:hover{background:var(--navy);color:var(--card)}
@@ -152,7 +152,7 @@ html[lang="ar"] .top .brand,html[lang="ar"] .menu a,html[lang="ar"] .top button.
 html[lang="ar"] .top select.lang{padding:.45rem .9rem .45rem 2rem}
 
 /* Responsive */
-@media (max-width:1180px){
+@media (max-width:1360px){
   .top button.burger{display:inline-flex}
   .menu{display:none;position:absolute;top:100%;inset-inline:0;flex-direction:column;align-items:stretch;gap:.25rem;margin:0;padding:.75rem 1rem 1rem;background:var(--nav-bg);border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(0,0,0,.12)}
   .menu.open{display:flex}
@@ -200,7 +200,21 @@ html[lang="ar"] .top select.lang{padding:.45rem .9rem .45rem 2rem}
 .bar-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar-row>b{text-align:end;font-weight:500}
 .bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin:2px 0}
-.bar i{display:block;height:100%;background:var(--cyan);border-radius:999px;min-width:2px}
+.bar i{display:block;height:100%;background:var(--cyan);border-radius:999px}
+.bar i[style*="width: 0%"],.bar i[style*="width:0%"]{display:none}
 .bar.rev i{background:var(--bad)}
 video.scanner{display:block;width:100%;max-width:420px;margin:1rem 0;border-radius:12px;background:#000}
-@media (max-width:1180px){.bar-row{grid-template-columns:5rem minmax(0,1fr) 3.5rem}}
+@media (max-width:1360px){.bar-row{grid-template-columns:5rem minmax(0,1fr) 3.5rem}}
+
+/* Historique : carte pleine largeur et tableau compact */
+.issue.wide{max-width:1240px}
+.card.full{grid-template-columns:1fr}
+.card.full .card-side{display:none}
+.pf td,.pf th{white-space:nowrap}
+.pf td.hash{white-space:normal}
+.pf .why{white-space:normal}
+.pf .acts{flex-wrap:nowrap;justify-content:flex-end}
+.pf button.small{white-space:nowrap;letter-spacing:.05em;padding:.35rem .8rem}
+
+/* Barre : on masque le libelle du role entre 1361 et 1620 px pour gagner de la place */
+@media (min-width:1361px) and (max-width:1620px){.who .role{display:none}}

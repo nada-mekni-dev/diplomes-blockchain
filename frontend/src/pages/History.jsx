@@ -135,8 +135,8 @@ export default function History({ address, role }) {
   const short = (h) => `${h.slice(0, 10)}...${h.slice(-8)}`;
 
   return (
-    <div className="issue">
-      <Card title={t("Historique")} note={t("Le statut de chaque attestation est lu en direct sur la blockchain.")}>
+      <div className="issue wide">
+        <Card full title={t("Historique")} note={t("Le statut de chaque attestation est lu en direct sur la blockchain.")}>
         <p className="lead">
           {t("Attestations emises depuis ce navigateur avec ce compte. Le statut est lu en direct sur la blockchain. Une revocation est definitive.")}
         </p>

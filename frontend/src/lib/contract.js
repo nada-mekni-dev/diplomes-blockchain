@@ -170,9 +170,17 @@ async function writeSigner() {
 export const INSTITUTION = import.meta.env.VITE_INSTITUTION_NAME || "Attestia";
 export const DEPLOY = { address: deployment.address, block: deployment.block || 0 };
 
-const LOGS_RPC = import.meta.env.VITE_LOGS_RPC || "https://ethereum-sepolia-rpc.publicnode.com";
-export const logsContract = () =>
-  new Contract(deployment.address, ABI, new JsonRpcProvider(LOGS_RPC, 11155111, { staticNetwork: true }));
+const LOGS_URLS = [
+  import.meta.env.VITE_LOGS_RPC,
+  "https://ethereum-sepolia-rpc.publicnode.com",
+  "https://sepolia.gateway.tenderly.co",
+  "https://public.1rpc.io/sepolia",
+  "https://eth-sepolia.api.onfinality.io/public",
+].filter(Boolean);
+export { LOGS_URLS };
+
+export const logsContractAt = (url) =>
+  new Contract(deployment.address, ABI, new JsonRpcProvider(url, 11155111, { staticNetwork: true }));
 
 // Telecharge le document chiffre depuis IPFS et le dechiffre (cle contenue dans le lien du QR)
 export async function fetchDecrypt(cid, keyHex) {
