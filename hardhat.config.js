@@ -7,8 +7,9 @@ module.exports = {
   solidity: {
     version: "0.8.24",
     settings: {
-      optimizer: { enabled: true, runs: 200 },
       evmVersion: "cancun",
+      optimizer: { enabled: true, runs: 200 },
+      // viaIR: true,   // a activer seulement si la compilation repond "Stack too deep"
     },
   },
   networks: SEPOLIA_RPC_URL && DEPLOYER_PRIVATE_KEY

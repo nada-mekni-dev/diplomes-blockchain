@@ -8,6 +8,9 @@ contract DiplomaRegistry is AccessControlEnumerable {
     bytes32 public constant ISSUER_ROLE = keccak256("ISSUER_ROLE");
     uint256 public constant MAX_BATCH = 50;
     uint256 public constant MAX_REASON = 200;
+    uint256 public constant MAX_PROGRAM = 64;
+
+    error ProgramTooLong();
 
     uint256 public totalIssued;
     uint256 public totalRevoked;
@@ -26,7 +29,7 @@ contract DiplomaRegistry is AccessControlEnumerable {
     mapping(bytes32 => Diploma) private diplomas;
     mapping(bytes32 => bytes32) private refToHash; // refKey -> hash de l'attestation en vigueur
 
-    event DiplomaIssued(bytes32 indexed hash, address indexed issuer, string cid);
+    event DiplomaIssued(bytes32 indexed hash, address indexed issuer, string cid, string program);
     event DiplomaRevoked(bytes32 indexed hash, address indexed by, string reason);
     event DiplomaReplaced(bytes32 indexed oldHash, bytes32 indexed newHash, address indexed by, string reason);
 
@@ -49,21 +52,23 @@ contract DiplomaRegistry is AccessControlEnumerable {
 
     // ---------- Emission ----------
 
-    function issue(bytes32 hash, bytes32 refKey, string calldata cid) external onlyRole(ISSUER_ROLE) {
-        _issue(hash, refKey, cid);
+    function issue(bytes32 hash, bytes32 refKey, string calldata cid, string calldata program)
+        external onlyRole(ISSUER_ROLE)
+    {
+        _issue(hash, refKey, cid, program);
     }
 
-    /// @notice Emission atomique : si une ligne echoue, tout le lot est annule
     function issueBatch(
         bytes32[] calldata hashes,
         bytes32[] calldata refKeys,
-        string[] calldata cids
+        string[] calldata cids,
+        string[] calldata programs
     ) external onlyRole(ISSUER_ROLE) {
         uint256 n = hashes.length;
         if (n == 0) revert EmptyBatch();
         if (n > MAX_BATCH) revert BatchTooLarge();
-        if (refKeys.length != n || cids.length != n) revert LengthMismatch();
-        for (uint256 i; i < n; ++i) _issue(hashes[i], refKeys[i], cids[i]);
+        if (refKeys.length != n || cids.length != n || programs.length != n) revert LengthMismatch();
+        for (uint256 i; i < n; ++i) _issue(hashes[i], refKeys[i], cids[i], programs[i]);
     }
 
     // ---------- Revocation et correction ----------
@@ -86,7 +91,8 @@ contract DiplomaRegistry is AccessControlEnumerable {
         bytes32 oldHash,
         bytes32 newHash,
         string calldata reason,
-        string calldata cid
+        string calldata cid,
+        string calldata program
     ) external onlyRole(DEFAULT_ADMIN_ROLE) {
         Diploma storage o = diplomas[oldHash];
         if (o.issuedAt == 0) revert NotFound();
@@ -101,7 +107,7 @@ contract DiplomaRegistry is AccessControlEnumerable {
         }
         o.replacedBy = newHash;
         ++totalReplaced;
-        _store(newHash, o.refKey, cid);
+        _store(newHash, o.refKey, cid, program);
         emit DiplomaReplaced(oldHash, newHash, msg.sender, reason);
     }
 
@@ -133,22 +139,23 @@ contract DiplomaRegistry is AccessControlEnumerable {
 
     // ---------- Interne ----------
 
-    function _issue(bytes32 hash, bytes32 refKey, string calldata cid) internal {
+    function _issue(bytes32 hash, bytes32 refKey, string calldata cid, string calldata program) internal {
         if (diplomas[hash].issuedAt != 0) revert AlreadyIssued();
         if (refToHash[refKey] != bytes32(0)) revert ReferenceAlreadyUsed();
-        _store(hash, refKey, cid);
+        _store(hash, refKey, cid, program);
     }
 
     /// @dev Point unique d'ecriture d'une attestation : le compteur est incremente ici
-    function _store(bytes32 hash, bytes32 refKey, string calldata cid) internal {
+    function _store(bytes32 hash, bytes32 refKey, string calldata cid, string calldata program) internal {
+        if (bytes(program).length > MAX_PROGRAM) revert ProgramTooLong();
+        ++totalIssued;
         Diploma storage d = diplomas[hash];
         d.issuer = msg.sender;
         d.issuedAt = uint64(block.timestamp);
         d.cid = cid;
         d.refKey = refKey;
         refToHash[refKey] = hash;
-        ++totalIssued;
-        emit DiplomaIssued(hash, msg.sender, cid);
+        emit DiplomaIssued(hash, msg.sender, cid, program);
     }
 
     function _checkReason(string calldata reason) internal pure {
